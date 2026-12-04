@@ -974,6 +974,9 @@ class Host:
             WrongHostError: At call time, if the index does not belong to this host.
         """
 
+        # The keyword `filter` shadows the built-in on purpose: it is the public keyword
+        # of from_index in every host, and the built-in is not used here. The helpers in
+        # _index_rows, which have no public keyword to match, call it `filter_`.
         if row_dicts is not None:
             return _index_rows.filtered(row_dicts, filter)
 
