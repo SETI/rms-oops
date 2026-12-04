@@ -1259,6 +1259,10 @@ class Host:
         - ``label_url`` and ``label_abspath``: the absolute path or URL of the label, and
           its path on the local disk, if `label_path` is given.
 
+        A local path is found without creating any directory for it, so the path of a
+        remote file that was never retrieved names a place in the cache that may not
+        exist.
+
         For an observation from a row of an index, `image_path` is the relative path of
         the file as the index gives it, such as "VOLUME/FILE_SPECIFICATION_NAME", given
         as a str, and `label_path` is None. Only ``filepath``, that str unchanged, and
@@ -1280,17 +1284,20 @@ class Host:
             obs.insert_subfield('basename', image_path.rpartition('/')[-1])
             return
 
+        # Finding the local path of a file creates no directory for it in the cache
         image_path = FCPath(image_path)
         obs.insert_subfield('filepath', image_path)
         obs.insert_subfield('basename', image_path.name)
         obs.insert_subfield('image_url', image_path.absolute().as_posix())
         if (label_path is None or 'data' in obs.subfields
                 or 'header_dict' in obs.subfields):
-            obs.insert_subfield('image_abspath', image_path.get_local_path().resolve())
+            local_path = image_path.get_local_path(create_parents=False)
+            obs.insert_subfield('image_abspath', local_path.resolve())
         if label_path is not None:
             label_path = FCPath(label_path)
+            local_path = label_path.get_local_path(create_parents=False)
             obs.insert_subfield('label_url', label_path.absolute().as_posix())
-            obs.insert_subfield('label_abspath', label_path.get_local_path().resolve())
+            obs.insert_subfield('label_abspath', local_path.resolve())
 
     @staticmethod
     def _apply_overrides(params, *, timeshift=None, navigation=None, tracker=None,

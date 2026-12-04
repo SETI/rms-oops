@@ -620,6 +620,17 @@ def test_a_label_without_the_image_array_gives_the_image_url_but_no_image_abspat
     assert obs.subfields == expected
 
 
+def test_the_local_paths_create_no_directory(tmp_path: Path) -> None:
+    """Neither file exists, as for a remote file that was never retrieved."""
+
+    image = tmp_path / 'image_dir' / 'IMAGE.IMG'
+    label = tmp_path / 'label_dir' / 'IMAGE.LBL'
+    Host._set_path_attributes(_snapshot(data=True), image, label)
+
+    assert not image.parent.exists()
+    assert not label.parent.exists()
+
+
 def test_a_label_with_the_header_of_the_image_file_gives_image_abspath(
         image: Path, label: Path) -> None:
     obs = _snapshot(data=False, header=True)
