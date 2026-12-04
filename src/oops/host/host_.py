@@ -1076,8 +1076,11 @@ class Host:
                 the values, or lies within the range, bounds included.
             validate (str | list[str] | tuple[str, ...] | collections.abc.Callable, optional):
                 The check of each pair of rows. A column name, or a list or tuple of
-                them, gives columns whose values the two rows must share; two strings are
-                the same if either one, in upper case, contains the other. An empty list
+                them, gives columns whose values the two rows must share. Two strings are
+                the same if either one, in upper case, contains the other, so an empty
+                string is the same as any string, and "C1" is the same as "C12". Two
+                arrays, as in a column with more than one item, are the same if they have
+                the same shape and values. NaN is the same as NaN. An empty list
                 or tuple skips the comparison of columns, so the only check is the
                 pairing's comparison of the files. A function with the signature
                 ``(dict[str, Any], dict[str, Any]) -> bool`` receives the index row and

@@ -215,9 +215,12 @@ both have a column, the row has the index's value and mask. Its arguments are th
 
 ``validate``
     The check of each pair of rows. A column name, or a list or tuple of names, gives
-    columns whose values the two rows must share, and two strings are the same if either
-    one, in upper case, contains the other. An empty list or tuple skips the comparison
-    of columns. A function of the index row and the supplement row returns True if they
+    columns whose values the two rows must share. Two strings are the same if either
+    one, in upper case, contains the other, so an empty string is the same as any
+    string, and "C1" is the same as "C12". Two arrays, as in a column with more than one
+    item, are the same if they have the same shape and the same values. NaN is the same
+    as NaN, alone or in an array. An empty list or tuple skips the comparison of
+    columns. A function of the index row and the supplement row returns True if they
     match. By default, the columns that the two tables share are compared, except those
     of the file keys, and two tables that share no column raise
     :class:`~oops.host.HostIndexError`.

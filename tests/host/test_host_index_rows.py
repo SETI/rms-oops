@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 from filecache import FCPath
 
@@ -490,6 +491,42 @@ def test_a_check_of_numbers_compares_their_values(tmp_path: Path) -> None:
 
     with pytest.raises(HostIndexError, match='NUM value mismatch: 1, 2'):
         next(_FileNameKey._index_rows(label))
+
+
+@pytest.mark.parametrize(('value1', 'value2', 'expected'),
+                         [('', 'SATURN', True), ('C1', 'c12', True), ('C1', 'C2', False)],
+                         ids=['empty', 'contained', 'different'])
+def test_two_strings_are_the_same_if_one_contains_the_other(
+        value1: str, value2: str, expected: bool) -> None:
+    assert _index_rows.same_value(value1, value2) is expected
+
+
+@pytest.mark.parametrize(('value1', 'value2', 'expected'),
+                         [(np.array([1., 2.]), [1, 2], True),
+                          (np.array(['CL1', 'CL2']), np.array(['CL1', 'CL2']), True),
+                          (np.array(['CL1', 'CL2']), np.array(['CL1', 'GRN']), False),
+                          (np.array([1, 2]), np.array([1, 2, 3]), False)],
+                         ids=['numbers', 'texts', 'different', 'other-shape'])
+def test_two_arrays_are_the_same_if_their_values_are(value1: Any, value2: Any,
+                                                     expected: bool) -> None:
+    assert _index_rows.same_value(value1, value2) is expected
+
+
+@pytest.mark.parametrize(('value1', 'value2', 'expected'),
+                         [(np.float64('nan'), float('nan'), True),
+                          (np.array([1., np.nan]), np.array([1., np.nan]), True),
+                          (np.float64('nan'), 1., False)],
+                         ids=['alone', 'in-an-array', 'and-a-number'])
+def test_nan_is_the_same_as_nan(value1: Any, value2: Any, expected: bool) -> None:
+    assert _index_rows.same_value(value1, value2) is expected
+
+
+def test_a_column_with_more_than_one_item_is_checked_by_its_values() -> None:
+    validator = _index_rows.column_validator(['FILTER_NAME'])
+
+    with pytest.raises(HostIndexError, match='^FILTER_NAME value mismatch: '):
+        validator({'FILTER_NAME': np.array(['CL1', 'CL2'])},
+                  {'FILTER_NAME': np.array(['CL1', 'GRN'])})
 
 
 def test_an_empty_check_compares_only_the_files(tmp_path: Path) -> None:

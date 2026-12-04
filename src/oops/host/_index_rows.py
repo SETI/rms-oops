@@ -27,6 +27,9 @@ _PATHS_IN_MESSAGE = 3
 # The marker for the end of a table
 _END = object()
 
+# The types of a value that same_value compares item by item
+_ARRAYS = (np.ndarray, list, tuple)
+
 
 def open_table(filepath, *, label=None, method='fast'):
     """A PDS3 table whose label has been parsed and whose rows have not been read.
@@ -156,27 +159,54 @@ def column_validator(names):
 
     Returns:
         collections.abc.Callable: A function of an index row and a supplement row that
-        returns True if every named column has the same value in both, and otherwise
-        raises HostIndexError, whose message gives the column. Two strings are the same
-        if either one, in upper case, contains the other.
+        returns True if every named column has the same value in both, as
+        :func:`same_value` compares them, and otherwise raises HostIndexError, whose
+        message gives the column.
     """
 
     def validator(index_row, supplement_row):
         for name in names:
             index_value = index_row[name]
             supplement_value = supplement_row[name]
-            if index_value == supplement_value:
-                continue
-            if isinstance(index_value, str) and isinstance(supplement_value, str):
-                index_upper = index_value.upper()
-                supplement_upper = supplement_value.upper()
-                if supplement_upper in index_upper or index_upper in supplement_upper:
-                    continue
-            raise HostIndexError(f'{name} value mismatch: {_plain(index_value)!r}, '
-                                 f'{_plain(supplement_value)!r}')
+            if not same_value(index_value, supplement_value):
+                raise HostIndexError(f'{name} value mismatch: {_plain(index_value)!r}, '
+                                     f'{_plain(supplement_value)!r}')
         return True
 
     return validator
+
+
+def same_value(value1, value2):
+    """True if the values of a column in an index row and a supplement row are the same.
+
+    Two strings are the same if either one, in upper case, contains the other. The rule
+    is a loose one: an empty string is the same as any string, and "C1" is the same as
+    "C12". An array or sequence, such as the value of a column with more than one item,
+    is the same as another with the same shape and the same values. Any other two values
+    are the same if they are equal. A NaN is the same as a NaN, alone or in an array.
+
+    Parameters:
+        value1 (Any): One value.
+        value2 (Any): The other value.
+
+    Returns:
+        bool: True if the values are the same.
+    """
+
+    if isinstance(value1, str) and isinstance(value2, str):
+        upper1 = value1.upper()
+        upper2 = value2.upper()
+        return upper1 in upper2 or upper2 in upper1
+
+    # An array is compared item by item, and NaN is compared only among numbers
+    if isinstance(value1, _ARRAYS) or isinstance(value2, _ARRAYS):
+        array1 = np.asarray(value1)
+        array2 = np.asarray(value2)
+        numeric = array1.dtype.kind in 'iuf' and array2.dtype.kind in 'iuf'
+        return bool(np.array_equal(array1, array2, equal_nan=numeric))
+
+    # NaN is the one value that is not equal to itself
+    return bool(value1 == value2 or (value1 != value1 and value2 != value2))
 
 
 def passes_filter(row, filter_):
