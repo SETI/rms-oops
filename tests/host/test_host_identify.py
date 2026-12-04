@@ -238,4 +238,22 @@ def test_only_a_host_subclass_can_be_registered() -> None:
     with pytest.raises(TypeError, match='not a Host subclass'):
         Host._register.__func__(object)
 
+
+def test_a_correction_written_as_a_static_method_cannot_be_registered(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    """A static method has no underlying function for the dispatcher to compare."""
+
+    class _StaticCorrection(_HostA):
+
+        @staticmethod
+        def _correct_label_text(text: str, filepath: object) -> str:
+            return text
+
+    monkeypatch.setattr(Host, '_HOSTS', [])
+    monkeypatch.setattr(Host, '_LOOKUP', {})
+
+    with pytest.raises(TypeError, match='^_StaticCorrection defines _correct_label_text '
+                                        'as a staticmethod; it must be a classmethod$'):
+        _StaticCorrection._register()
+
 ##########################################################################################

@@ -2,6 +2,7 @@
 # oops/host/host_.py
 ##########################################################################################
 
+import inspect
 import itertools
 import numbers
 import pathlib
@@ -148,8 +149,9 @@ class Host:
 
         Raises:
             HostError: If more than one registered Host subclass claims `filepath`, or
-                if the detector of one raises an exception. The message names each
-                claimant, or the host whose detector failed.
+                if the detector or the correction of label text of one raises an
+                exception. The message names each claimant, or the host whose method
+                failed.
             HostFormatError: If `filepath` has invalid syntax or uses an unsupported
                 option. Note that subclass :class:`~PdsHostError` is raised for a PDS3
                 syntax error and :class:`~VicarHostError` is raised for a VICAR syntax
@@ -512,7 +514,13 @@ class Host:
         host that overrides this method, and the host whose correction makes the label
         readable and that then recognizes the corrected label claims the file. A
         correction must therefore change only the text that has the defect it corrects,
-        and return any other text as it is.
+        and return any other text as it is, and it must never raise an exception for the
+        label of any file of any mission. An exception it raises for a label that
+        :meth:`from_file` offers it is raised again as a :class:`~oops.host.HostError`
+        that names this host and the file, and stops the file from being read.
+
+        An override must be a class method, as this one is, and not a static method;
+        :meth:`_register` raises TypeError otherwise.
 
         The default returns `text` unchanged, and a host that keeps it has its labels
         parsed from their files.
@@ -558,8 +566,9 @@ class Host:
             UnknownHostError: If `filepath` is not associated with any registered Host
                 subclass.
             HostError: If more than one registered Host subclass claims `filepath`, or
-                if the detector of one raises an exception. The message names each
-                claimant, or the host whose detector failed.
+                if the detector or the correction of label text of one raises an
+                exception. The message names each claimant, or the host whose method
+                failed.
             HostFormatError: If `filepath` has invalid syntax for format. Note that
                 subclass :class:`~PdsHostError` is returned for PDS-formatted files and
                 :class:`~VicarHostError` is returned for VICAR files, including a
@@ -657,8 +666,9 @@ class Host:
 
         Raises:
             HostError: If more than one of the listed Host subclasses claims `filepath`,
-                or if the detector of one raises an exception. The message names each
-                claimant, or the host whose detector failed.
+                or if the detector or the correction of label text of one raises an
+                exception. The message names each claimant, or the host whose method
+                failed.
             HostFormatError: If `filepath` has invalid syntax for its format. Note that
                 subclass :class:`~PdsHostError` is returned for PDS-formatted files and
                 :class:`~VicarHostError` is returned for VICAR files, including a
@@ -684,7 +694,7 @@ class Host:
                 # Offer the label to the correction of each host that has one
                 found = []
                 for host in hosts:
-                    corrector = host._label_corrector()
+                    corrector = Host._offered_correction(host, what)
                     if corrector is None:
                         continue
                     try:
@@ -816,6 +826,41 @@ class Host:
         if cls._correct_label_text.__func__ is Host._correct_label_text.__func__:
             return None
         return cls._correct_label_text
+
+    @staticmethod
+    def _offered_correction(host, what):
+        """A host's correction of label text as it is offered a label that may belong to
+        another host, with any exception it raises attributed to that host.
+
+        Parameters:
+            host (type): The Host subclass whose correction is offered the label.
+            what (str): The file, for the message, such as "PDS3 label <filepath>".
+
+        Returns:
+            collections.abc.Callable | None: A function with the signature ``(str,
+            FCPath) -> str`` that returns the text as the host's
+            :meth:`_correct_label_text` corrects it; None if the host keeps the default.
+            If the correction raises an exception, the function raises
+            :class:`~oops.host.HostError`, whose message reads "_correct_label_text of
+            host <name> failed on <what>: <type>: <message>", with the :attr:`NAME` of
+            the host and the type and message of the correction's exception, which is
+            chained to it.
+        """
+
+        corrector = host._label_corrector()
+        if corrector is None:
+            return None
+
+        def correct(text, filepath):
+            """The text as the host corrects it, or HostError if the correction fails."""
+
+            try:
+                return corrector(text, filepath)
+            except Exception as err:
+                raise HostError(f'_correct_label_text of host {host.NAME} failed on '
+                                f'{what}: {type(err).__name__}: {err}') from err
+
+        return correct
 
     @staticmethod
     def _pds3_source(filepath, pds3_options, correct):
@@ -1459,10 +1504,21 @@ class Host:
         The developer must call ``module._register()`` immediately after defining
         ``module`` as a host subclass. This ensures that ``Host.from_file(...)`` will
         identify the correct host and call the correct constructor.
+
+        Raises:
+            TypeError: If the class is not a Host subclass, or if it defines
+                :meth:`_correct_label_text` as anything but a class method, such as a
+                static method. The message gives the class and what it defined.
         """
 
         if not issubclass(cls, Host):
             raise TypeError(f'not a Host subclass: {cls}')
+
+        # _label_corrector compares the functions that the class methods wrap
+        correction = inspect.getattr_static(cls, '_correct_label_text')
+        if not isinstance(correction, classmethod):
+            raise TypeError(f'{cls.__name__} defines _correct_label_text as a '
+                            f'{type(correction).__name__}; it must be a classmethod')
 
         if cls not in Host._HOSTS:
             Host._HOSTS.append(cls)

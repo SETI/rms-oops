@@ -84,6 +84,17 @@ class _CorrectsOther(_Corrects):
         return bool(label.get('INSTRUMENT_ID') == 'CAM_B')
 
 
+class _CorrectsBadly(_CamA):
+    """A host whose correction fails on a label without the line it looks for."""
+
+    NAME = 'corrects_badly'
+
+    @classmethod
+    def _correct_label_text(cls, text: str, filepath: FCPath) -> str:
+        lines = [line for line in text.split('\n') if line.startswith('MISSING')]
+        return lines[0]
+
+
 class _CorrectsNothing(_CamA):
     """A host whose correction changes nothing."""
 
@@ -420,6 +431,20 @@ def test_a_label_that_two_corrections_read_is_refused(
     with pytest.raises(HostError, match='PDS3 label .*image.lbl is claimed by more than '
                                         'one host: corrects, also_corrects'):
         Host.from_file(filepath)
+
+
+def test_a_correction_that_raises_is_named_with_the_file(
+        tmp_path: Path, hosts: Callable[..., None]) -> None:
+    """The label is one that another host's correction reads."""
+
+    hosts(_Corrects, _CorrectsBadly)
+    filepath = _write(tmp_path, 'image.lbl', BROKEN_LABEL)
+
+    with pytest.raises(HostError, match='^_correct_label_text of host corrects_badly '
+                                        'failed on PDS3 label .*image.lbl: IndexError: '
+                                        'list index out of range$') as excinfo:
+        Host.from_file(filepath)
+    assert isinstance(excinfo.value.__cause__, IndexError)
 
 
 def test_a_label_that_no_correction_reads_raises_the_parse_error(

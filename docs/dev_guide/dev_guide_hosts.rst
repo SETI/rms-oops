@@ -161,7 +161,9 @@ data set, which overrides the class method ``_correct_label_text(text, filepath)
 receives the text of the label, up to its END statement for an attached label, with
 <LF> line terminators, and the path of its file, and returns the corrected text. The
 default returns the text unchanged, and a host that keeps it has its labels parsed from
-their files.
+their files. The override must be a class method, as in the example below, and not a
+static method as the detectors are: ``_register()`` raises :class:`TypeError` for a host
+that defines it in any other way.
 
 ``_read_fileinfo`` calls the method whenever it parses a detached or attached PDS3 label
 for its host, before the parser runs. The corrected text is parsed in place of the
@@ -172,7 +174,12 @@ written, without any correction.
 The method also sees the labels of other hosts: when :meth:`Host.from_file
 <oops.host.Host.from_file>` cannot parse a label as written, it tries the correction of
 every registered host that has one. A correction must therefore change only the text
-that has the defect it corrects and return any other text as it is.
+that has the defect it corrects and return any other text as it is, and it must never
+raise an exception for the label of any mission. An exception that a correction raises
+for a label offered this way stops the file from being read, whichever host the file
+belongs to. It is raised again as a :class:`~oops.host.HostError` whose message gives
+the host whose correction failed and the file, with the correction's exception chained
+to it.
 
 .. code-block:: python
 
