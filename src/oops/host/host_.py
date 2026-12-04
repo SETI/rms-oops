@@ -290,6 +290,9 @@ class Host:
                 subclass.
         """
 
+        # The keyword `filter` shadows the built-in on purpose: it is the public
+        # keyword of from_index in every host, and the built-in is not used here.
+
         filepath = FCPath(filepath)
         parsed = label
         if parsed is None:
