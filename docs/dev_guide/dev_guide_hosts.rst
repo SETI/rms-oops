@@ -108,8 +108,15 @@ array, after it has inserted the ``data`` subfield. It sets the subfields that t
 User's Guide describes under :ref:`the files of an observation
 <user_guide_hosts_files>`.
 
-For an observation from a file, ``image_path`` is the path of the image file, whichever
-file the caller passed, and ``label_path`` is the path of the detached PDS3 label if the
+The type of ``image_path`` tells the two cases apart. A ``str`` always means the relative
+path of a file as a row of an index gives it. It is never converted to an FCPath, which
+would make a relative path absolute by joining it to the current working directory,
+where the file is not. The path of a file that the host read is always passed as an
+FCPath or a ``pathlib.Path``, never as a ``str``, even when the caller gave it as a
+``str``.
+
+For an observation from a file, ``image_path`` is the path of the image file, as an
+FCPath or a ``pathlib.Path``, whichever file the caller passed, and ``label_path`` is the path of the detached PDS3 label if the
 host read it, and None otherwise. ``image_abspath`` is set when the host read the image
 file: when ``label_path`` is None, because the host then read the image file itself; when
 the observation has a ``header_dict`` subfield, which is present exactly when the host
@@ -119,8 +126,9 @@ its array.
 
 For an observation from a row of an index, ``image_path`` is the relative path of the
 file as the index gives it, such as the volume and the file specification name joined
-with "/", given as a ``str``, and ``label_path`` is None. Only ``filepath``, that string,
-and ``basename``, its last component, are set.
+with "/", given as a ``str``, and ``label_path`` is None. Only ``filepath``, that string
+unchanged, and ``basename``, its last component, are set. The other subfields are not
+set, because the index does not say where the volumes are.
 
 Correcting label text
 ---------------------

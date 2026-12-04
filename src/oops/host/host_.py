@@ -1087,6 +1087,13 @@ class Host:
         files and, for a file with an image array, after it has inserted the ``data``
         subfield.
 
+        The type of `image_path` tells the two cases apart. A str always means the
+        relative path of a file as a row of an index gives it, and is never converted to
+        an FCPath, because an FCPath would make a relative path absolute by joining it to
+        the current working directory, which is not where the file is. The path of a file
+        that the host read is always passed as an FCPath or a :class:`pathlib.Path`, never
+        as a str, even when the caller gave it as a str.
+
         For an observation from a file, `image_path` is the path of the image file, as
         an FCPath or a :class:`pathlib.Path`, whichever of the two files the caller
         passed, and `label_path` is the path of the detached PDS3 label if the host read
@@ -1108,14 +1115,16 @@ class Host:
 
         For an observation from a row of an index, `image_path` is the relative path of
         the file as the index gives it, such as "VOLUME/FILE_SPECIFICATION_NAME", given
-        as a str, and `label_path` is None. Only ``filepath``, that str, and
-        ``basename``, its last component, are set. A caller that wants the file joins
-        the path with its own root directory.
+        as a str, and `label_path` is None. Only ``filepath``, that str unchanged, and
+        ``basename``, its last component, are set. The other subfields are not set,
+        because the index does not say where the volumes are; a caller that wants the
+        file joins the path with its own root directory.
 
         Parameters:
             obs (Observation): The observation.
-            image_path (str | pathlib.Path | FCPath): The path of the image file; a str
-                for an index row.
+            image_path (str | pathlib.Path | FCPath): The relative path of the file as a
+                row of an index gives it, as a str; otherwise, the path of the image file
+                that the host read, as an FCPath or a :class:`pathlib.Path`.
             label_path (str | pathlib.Path | FCPath | None): The path of the detached
                 label that the host read; None if it read none.
         """
