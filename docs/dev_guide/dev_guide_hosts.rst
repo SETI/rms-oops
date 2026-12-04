@@ -116,13 +116,13 @@ FCPath or a ``pathlib.Path``, never as a ``str``, even when the caller gave it a
 ``str``.
 
 For an observation from a file, ``image_path`` is the path of the image file, as an
-FCPath or a ``pathlib.Path``, whichever file the caller passed, and ``label_path`` is the path of the detached PDS3 label if the
-host read it, and None otherwise. ``image_abspath`` is set when the host read the image
-file: when ``label_path`` is None, because the host then read the image file itself; when
-the observation has a ``header_dict`` subfield, which is present exactly when the host
-read the label of the image file itself, and reading the header alone counts as reading
-the file; and when the observation has a ``data`` subfield, because the host then read
-its array.
+FCPath or a ``pathlib.Path``, whichever file the caller passed, and ``label_path`` is
+the path of the detached PDS3 label if the host read it, and None otherwise.
+``image_abspath`` is set when the host read the image file: when ``label_path`` is None,
+because the host then read the image file itself; when the observation has a
+``header_dict`` subfield, which is present exactly when the host read the label of the
+image file itself, and reading the header alone counts as reading the file; and when the
+observation has a ``data`` subfield, because the host then read its array.
 
 For an observation from a row of an index, ``image_path`` is the relative path of the
 file as the index gives it, such as the volume and the file specification name joined
