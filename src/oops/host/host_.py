@@ -147,8 +147,9 @@ class Host:
             absent.
 
         Raises:
-            HostError: If more than one registered Host subclass claims `filepath`. The
-                message names each of them.
+            HostError: If more than one registered Host subclass claims `filepath`, or
+                if the detector of one raises an exception. The message names each
+                claimant, or the host whose detector failed.
             HostFormatError: If `filepath` has invalid syntax or uses an unsupported
                 option. Note that subclass :class:`~PdsHostError` is raised for a PDS3
                 syntax error and :class:`~VicarHostError` is raised for a VICAR syntax
@@ -279,7 +280,9 @@ class Host:
 
         Raises:
             HostError: If more than one registered Host subclass claims the index, from
-                its label or from its first row. The message names each of them.
+                its label or from its first row, or if the detector of one raises an
+                exception. The message names each claimant, or the host whose detector
+                failed.
             HostIndexError: If the label of `filepath` does not describe a table that can
                 be read, when the first row is needed to identify the host.
             OopsValueError: If a value in `pds3_options` is invalid, or if the parser
@@ -302,9 +305,10 @@ class Host:
         # Every host is asked about the label. A host whose detector returns None can
         # only be identified from the content of a row, so if no host claims the label,
         # the first row, and that row alone, is offered to each of those hosts.
-        status = {host: host._detect_in_index(parsed) for host in Host._HOSTS}
-        host = Host._one_host([host for host in Host._HOSTS if status[host]],
-                              f'index {filepath}')
+        what = f'index {filepath}'
+        status = {host: Host._detects(host, '_detect_in_index', parsed, what)
+                  for host in Host._HOSTS}
+        host = Host._one_host([host for host in Host._HOSTS if status[host]], what)
         if host is None:
             undecided = [host for host in Host._HOSTS if status[host] is None]
             if undecided:
@@ -314,9 +318,11 @@ class Host:
                 else:
                     (first, row_dicts) = Host._peek(row_dicts)
                 if first is not None:
+                    what = f'first row of the index {filepath}'
                     host = Host._one_host([host for host in undecided
-                                           if host._detect_in_row(first)],
-                                          f'first row of the index {filepath}')
+                                           if Host._detects(host, '_detect_in_row',
+                                                            first, what)],
+                                          what)
             if host is None:
                 raise UnknownHostError(f'unknown host in index {filepath}')
 
@@ -343,6 +349,13 @@ class Host:
         PDS3-labeled data files. It must return True if `label` indicates that the file
         was obtained from this host/instrument.
 
+        Every registered host is asked about every PDS3 label, so this method must return
+        True or False for the label of any file of any mission, and must never raise an
+        exception, even where a value is not the string it expects, such as a set, a
+        list, or a number. An exception it raises is raised again as a
+        :class:`~oops.host.HostError` that names this host and the file, and stops the
+        file from being read.
+
         Parameters:
             label (Pds3Label): A parsed PDS3 label.
 
@@ -360,6 +373,13 @@ class Host:
         format data files. It must return True if `label` indicates that the file
         was obtained from this host or instrument.
 
+        Every registered host is asked about every VICAR file, so this method must return
+        True or False for the label of any file of any mission, and must never raise an
+        exception, even where a value is not the string it expects, such as a list or a
+        number. An exception it raises is raised again as a
+        :class:`~oops.host.HostError` that names this host and the file, and stops the
+        file from being read.
+
         Parameters:
             label (vicar.VicarLabel): A parsed VICAR label.
 
@@ -374,8 +394,15 @@ class Host:
         """True if the given FITS HDUList describes data from this host or instrument.
 
         The developer must override this method for any data set that might use FITS
-        format data files. It must return True if `label` indicates that the file was
+        format data files. It must return True if `hdulist` indicates that the file was
         obtained from this host or instrument.
+
+        Every registered host is asked about every FITS file, so this method must return
+        True or False for any FITS file of any mission, and must never raise an
+        exception, even where a header value is not the string it expects or a keyword
+        is missing. An exception it raises is raised again as a
+        :class:`~oops.host.HostError` that names this host and the file, and stops the
+        file from being read.
 
         Parameters:
             hdulist (HDUList): A FITS HDUList.
@@ -393,6 +420,12 @@ class Host:
         The developer must override this method for any data set that might be recognized
         by the name or if the file is not in one of PDS3, VICAR, or FITS format. It must
         return True if the file was obtained from this host or instrument.
+
+        Every registered host is asked about every file that is not recognized from a
+        label or header, so this method must return True or False for any file of any
+        mission, and must never raise an exception. An exception it raises is raised
+        again as a :class:`~oops.host.HostError` that names this host and the file, and
+        stops the file from being read.
 
         Parameters:
             filepath (str | pathlib.Path | FCPath): Path to the data file.
@@ -412,8 +445,15 @@ class Host:
         individual records.
 
         The developer must override this method for any data set in which method
-        :meth:`~from_index` is defined. It must return True if the the index describes
+        :meth:`~from_index` is defined. It must return True if the index describes
         data from the host or instrument.
+
+        Every registered host is asked about every index label, so this method must
+        return True, False, or None for the label of any index of any mission, and must
+        never raise an exception, even where a value is not the string it expects, such
+        as a set, a list, or a number. An exception it raises is raised again as a
+        :class:`~oops.host.HostError` that names this host and the index, and stops the
+        index from being read.
 
         Parameters:
             label (Pds3Label): The parsed PDS label of an index file.
@@ -433,6 +473,14 @@ class Host:
         The developer must override this method for any data set in which
         :meth:`~_detect_in_index` returns None. It must return True if the information in
         a row of the index describes data from the host or instrument.
+
+        Every host whose :meth:`~_detect_in_index` returns None is asked about the first
+        row of an index that no host claims from its label, so this method must return
+        True or False for the row of any index of any mission, and must never raise an
+        exception, even where a column it reads is missing or a value is not the type it
+        expects. An exception it raises is raised again as a
+        :class:`~oops.host.HostError` that names this host and the index, and stops the
+        index from being read.
 
         Parameters:
             row_dict (dict): A dictionary containing the content of one row of an index
@@ -509,6 +557,9 @@ class Host:
         Raises:
             UnknownHostError: If `filepath` is not associated with any registered Host
                 subclass.
+            HostError: If more than one registered Host subclass claims `filepath`, or
+                if the detector of one raises an exception. The message names each
+                claimant, or the host whose detector failed.
             HostFormatError: If `filepath` has invalid syntax for format. Note that
                 subclass :class:`~PdsHostError` is returned for PDS-formatted files and
                 :class:`~VicarHostError` is returned for VICAR files, including a
@@ -605,8 +656,9 @@ class Host:
             correction made readable, the label is the corrected one.
 
         Raises:
-            HostError: If more than one of the listed Host subclasses claims `filepath`.
-                The message names each of them.
+            HostError: If more than one of the listed Host subclasses claims `filepath`,
+                or if the detector of one raises an exception. The message names each
+                claimant, or the host whose detector failed.
             HostFormatError: If `filepath` has invalid syntax for its format. Note that
                 subclass :class:`~PdsHostError` is returned for PDS-formatted files and
                 :class:`~VicarHostError` is returned for VICAR files, including a
@@ -622,6 +674,7 @@ class Host:
         def identify_pds3(kind):
             """The host and the parsed label of a PDS3 file."""
 
+            what = f'{kind} {filepath}'
             try:
                 label = Host._parse_pds3(filepath, pds3_options, correct=correct)
             except (PdsHostError, OopsValueError):
@@ -639,15 +692,17 @@ class Host:
                                                      correct=corrector)
                     except (PdsHostError, OopsValueError):
                         continue
-                    if host._detect_in_pds3(corrected):
+                    if Host._detects(host, '_detect_in_pds3', corrected, what):
                         found.append((host, corrected))
                 if not found:
                     raise
-                Host._one_host([host for (host, _) in found], f'{kind} {filepath}')
+                Host._one_host([host for (host, _) in found], what)
                 return found[0]
 
-            host = Host._one_host([host for host in hosts if host._detect_in_pds3(label)],
-                                  f'{kind} {filepath}')
+            host = Host._one_host([host for host in hosts
+                                   if Host._detects(host, '_detect_in_pds3', label,
+                                                    what)],
+                                  what)
             if host is None:
                 raise Host._no_host_error(hosts, kind, filepath)
             return host, label
@@ -668,9 +723,11 @@ class Host:
             except OSError as err:
                 raise HostFormatError(f'not a valid FITS file: {filepath}') from err
             try:
+                what = f'FITS file {filepath}'
                 host = Host._one_host(
-                    [host for host in hosts if host._detect_in_fits(hdulist)],
-                    f'FITS file {filepath}')
+                    [host for host in hosts
+                     if Host._detects(host, '_detect_in_fits', hdulist, what)],
+                    what)
                 if host is None:
                     raise Host._no_host_error(hosts, 'FITS file', filepath)
             except BaseException:
@@ -688,8 +745,10 @@ class Host:
                     vic.filepath = filepath     # from_file does not record the path
             except ValueError as err:   # a VicarError, or a truncated array
                 raise VicarHostError(f'cannot read VICAR file {filepath}: {err}') from err
-            host = Host._one_host([host for host in hosts if host._detect_in_vicar(vic)],
-                                  f'VICAR file {filepath}')
+            what = f'VICAR file {filepath}'
+            host = Host._one_host([host for host in hosts
+                                   if Host._detects(host, '_detect_in_vicar', vic, what)],
+                                  what)
             if host is None:
                 raise Host._no_host_error(hosts, 'VICAR file', filepath)
             return host, vic
@@ -700,9 +759,11 @@ class Host:
 
         # Handle another file format
         if 'O' in formats:
+            what = f'file {filepath}'
             host = Host._one_host([host for host in hosts
-                                   if host._detect_in_file(filepath)],
-                                  f'file {filepath}')
+                                   if Host._detects(host, '_detect_in_file', filepath,
+                                                    what)],
+                                  what)
             if host is not None:
                 return host, filepath
 
@@ -867,6 +928,39 @@ class Host:
             names = ', '.join(host.NAME for host in claimants)
             raise HostError(f'{what} is claimed by more than one host: {names}')
         return claimants[0] if claimants else None
+
+    @staticmethod
+    def _detects(host, detector, content, what):
+        """The answer of one host's detector, with any exception it raises attributed to
+        that host.
+
+        Every registered host is asked about every file, so a detector that raises would
+        otherwise stop the file from being read even when another host recognizes it,
+        with a message that does not say which host failed.
+
+        Parameters:
+            host (type): The Host subclass whose detector is asked.
+            detector (str): The name of the detector, such as "_detect_in_pds3".
+            content (Pds3Label | VicarLabel | VicarImage | HDUList | FCPath | dict): What
+                the detector is given: a parsed label, an opened FITS file, the path of a
+                file, or the first row of an index.
+            what (str): The file, for the message, such as "PDS3 label <filepath>".
+
+        Returns:
+            bool | None: The detector's answer.
+
+        Raises:
+            HostError: If the detector raises an exception. The message reads "<detector>
+                of host <name> failed on <what>: <type>: <message>", with the
+                :attr:`NAME` of the host and the type and message of the detector's
+                exception, which is chained to it.
+        """
+
+        try:
+            return getattr(host, detector)(content)
+        except Exception as err:
+            raise HostError(f'{detector} of host {host.NAME} failed on {what}: '
+                            f'{type(err).__name__}: {err}') from err
 
     _TIMESHIFT_CLASS = {'T': TimeShift, 'P': PathShift, 'F': FrameShift}
     _TIMESHIFT_ATTR = {'T': 'cadence', 'P': 'path', 'F': 'frame'}

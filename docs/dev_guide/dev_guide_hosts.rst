@@ -65,6 +65,28 @@ returns True for a file of this host, and the default returns False:
 A detector must recognize the files of its own instrument and no others. Two hosts that
 both claim a file or an index make the read fail, with a message that lists them both.
 
+Every registered host is asked about every file and every index, so a detector sees the
+labels, headers, files, and rows of every mission. It must return True or False for any
+of them, or None from ``_detect_in_index``, and it must never raise an exception. A
+label can give a set, a list, or a number where a detector expects a string, so a
+detector tests the type of a value before it calls a string method on it:
+
+.. code-block:: python
+
+    class MyCamera(Host):
+
+        @staticmethod
+        def _detect_in_pds3(label):
+            # Every registered host sees every label, and another mission's label may
+            # give a set of names
+            host = label.get('INSTRUMENT_HOST_NAME', '')
+            return isinstance(host, str) and host.startswith('MY MISSION')
+
+An exception that a detector raises stops the file from being read, whichever host the
+file belongs to. It is raised again as a :class:`~oops.host.HostError` whose message
+gives the host whose detector failed and the file, with the detector's exception chained
+to it.
+
 Reading a file
 --------------
 

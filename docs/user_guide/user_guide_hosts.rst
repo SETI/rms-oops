@@ -70,7 +70,8 @@ VICAR header, FITS header, or file name. Exactly one host must claim it. If none
 raises :class:`~oops.host.UnknownHostError`. If two or more do, it raises
 :class:`~oops.host.HostError`, and the message lists every one of them, so that two
 packages that both recognize a file are found out and neither is chosen by the order in
-which they were imported.
+which they were imported. If a host fails with an error while it is asked, the call
+raises :class:`~oops.host.HostError`, and the message gives that host and the file.
 
 A PDS3 label is parsed as it is written, with the "strict" method of the parser unless
 the ``pds3_options`` argument selects another. Some product labels hold text that the
@@ -165,7 +166,8 @@ the columns of the supplement merged in, and the tables are then not read.
 These errors are raised when the call is made:
 
 - :class:`~oops.host.UnknownHostError` for an index that no registered host claims, and
-  :class:`~oops.host.HostError` for one that two or more claim.
+  :class:`~oops.host.HostError` for one that two or more claim, or for a host that fails
+  with an error while it is asked about the index.
 - :class:`~oops.host.PdsHostError` for a label that cannot be parsed, and
   :class:`FileNotFoundError` for a missing label.
 - :class:`~oops.host.HostIndexError` for a label that does not describe a readable table,

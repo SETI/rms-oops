@@ -127,6 +127,34 @@ class _AlsoClaimsAll(_ClaimsAll):
     NAME = 'also_claims_all'
 
 
+def _starts_with_name(value: Any) -> bool:
+    """A test that calls a string method on a value of any type."""
+
+    return bool(value.startswith('NAME'))
+
+
+class _FailsToDetect(Host):
+    """A host whose every detector calls a string method on a set of names."""
+
+    NAME = 'fails_to_detect'
+
+    @staticmethod
+    def _detect_in_pds3(label: Any) -> bool:
+        return _starts_with_name({'AAA', 'BBB'})
+
+    @staticmethod
+    def _detect_in_vicar(label: Any) -> bool:
+        return _starts_with_name({'AAA', 'BBB'})
+
+    @staticmethod
+    def _detect_in_fits(hdulist: Any) -> bool:
+        return _starts_with_name({'AAA', 'BBB'})
+
+    @staticmethod
+    def _detect_in_file(filepath: Any) -> bool:
+        return _starts_with_name({'AAA', 'BBB'})
+
+
 class _Calibrating(Host):
     """A host that claims the label of CAM_A and attaches a calibration by default."""
 
@@ -316,6 +344,31 @@ def test_a_file_that_two_hosts_claim_is_refused(
     with pytest.raises(HostError, match=f'{kind} .*{filepath.name} is claimed by more '
                                         f'than one host: claims_all, also_claims_all'):
         Host.from_file(filepath)
+
+##########################################################################################
+# A detector that raises
+##########################################################################################
+
+@pytest.mark.parametrize(('writer', 'detector', 'kind'),
+                         [(_write_label, '_detect_in_pds3', 'PDS3 label'),
+                          (_write_fits, '_detect_in_fits', 'FITS file'),
+                          (_write_vicar, '_detect_in_vicar', 'VICAR file'),
+                          (_write_other, '_detect_in_file', 'file')],
+                         ids=['pds3', 'fits', 'vicar', 'other'])
+def test_a_detector_that_raises_is_named_with_the_file(
+        tmp_path: Path, hosts: Callable[..., None], writer: Callable[[Path], Path],
+        detector: str, kind: str) -> None:
+    """The file is one that another host claims."""
+
+    hosts(_ClaimsAll, _FailsToDetect)
+    filepath = writer(tmp_path)
+
+    with pytest.raises(HostError, match=f'^{detector} of host fails_to_detect failed on '
+                                        f'{kind} .*{filepath.name}: AttributeError: '
+                                        "'set' object has no attribute 'startswith'$"
+                       ) as excinfo:
+        Host.from_file(filepath)
+    assert isinstance(excinfo.value.__cause__, AttributeError)
 
 ##########################################################################################
 # Corrections of label text when a label cannot be parsed

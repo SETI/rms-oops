@@ -641,6 +641,26 @@ class _RowAny(_RowOne):
         return True
 
 
+class _FailsOnLabel(_Recorder):
+    """A host whose detector of index labels reads a keyword that the label lacks."""
+
+    NAME = 'fails_on_label'
+
+    @staticmethod
+    def _detect_in_index(label: Any) -> bool | None:
+        return bool(label['MISSING_KEYWORD'])
+
+
+class _FailsOnRow(_RowOne):
+    """A host whose detector of rows reads a column that the row lacks."""
+
+    NAME = 'fails_on_row'
+
+    @staticmethod
+    def _detect_in_row(row_dict: dict[str, Any]) -> bool:
+        return bool(row_dict['MISSING_COLUMN'])
+
+
 @pytest.fixture
 def hosts(monkeypatch: pytest.MonkeyPatch) -> Any:
     """A function that sets the registered hosts and clears the recorded calls."""
@@ -697,6 +717,28 @@ def test_an_index_that_two_hosts_claim_is_refused(hosts: Any, index: Path) -> No
     with pytest.raises(HostError, match='index .*vol_index.lbl is claimed by more than '
                                         'one host: recorder, other'):
         Host.from_index(index)
+
+
+def test_a_detector_of_index_labels_that_raises_is_named_with_the_index(
+        hosts: Any, index: Path) -> None:
+    hosts(_Recorder, _FailsOnLabel)
+
+    with pytest.raises(HostError, match="^_detect_in_index of host fails_on_label failed "
+                                        "on index .*vol_index.lbl: KeyError: "
+                                        "'MISSING_KEYWORD'$") as excinfo:
+        Host.from_index(index)
+    assert isinstance(excinfo.value.__cause__, KeyError)
+
+
+def test_a_detector_of_rows_that_raises_is_named_with_the_index(
+        hosts: Any, index: Path) -> None:
+    hosts(_RowOne, _FailsOnRow)
+
+    with pytest.raises(HostError, match="^_detect_in_row of host fails_on_row failed on "
+                                        "first row of the index .*vol_index.lbl: "
+                                        "KeyError: 'MISSING_COLUMN'$") as excinfo:
+        Host.from_index(index)
+    assert isinstance(excinfo.value.__cause__, KeyError)
 
 
 def test_the_first_row_identifies_a_host_the_label_cannot(hosts: Any,
