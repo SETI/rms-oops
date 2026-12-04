@@ -78,8 +78,9 @@ parser cannot read, and a host may know how to correct the labels of its own ins
 If a label cannot be parsed as it is written, each registered host that corrects labels
 is given the chance to correct it, and a host that can read the corrected label and
 recognizes it claims the file. If no correction helps, the parser's first error is
-raised: :class:`~oops.host.PdsHostError`, with the path of the label, for invalid syntax,
-or :class:`~oops.OopsValueError` for a value that the parser cannot convert.
+raised: :class:`~oops.host.PdsHostError` for invalid syntax, or
+:class:`~oops.OopsValueError` for a value that the parser cannot convert. Either message
+gives the path of the label.
 
 The host that claims the file reads it with its own ``from_file`` and is given every
 argument as you gave it, so calling the host class directly gives the same result:

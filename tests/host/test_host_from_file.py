@@ -3,6 +3,7 @@
 ##########################################################################################
 
 import gc
+import re
 import warnings
 from collections.abc import Callable
 from pathlib import Path
@@ -353,7 +354,8 @@ def test_a_label_with_an_impossible_date_that_no_correction_reads_is_refused(
     filepath = _write(tmp_path, 'image.lbl', BAD_DAY_LABEL)
 
     # The message comes from datetime, which words it differently in each Python version
-    with pytest.raises(OopsValueError, match='day .*month'):
+    with pytest.raises(OopsValueError, match=f'^cannot read the PDS3 label '
+                                             f'{re.escape(str(filepath))}: .*day .*month'):
         Host.from_file(filepath)
 
 

@@ -726,7 +726,8 @@ class Host:
 
         Raises:
             OopsValueError: If `pds3_options` holds an invalid value, or if the parser
-                cannot convert a value in the label.
+                cannot convert a value in the label. The message has the form "cannot
+                read the PDS3 label <filepath>: <parser's message>".
             OSError: If `filepath` does not exist or cannot be read.
             PdsHostError: If the label, as corrected, uses invalid PDS3 syntax, or if its
                 text cannot be read for `correct`. The message has the form "cannot parse
@@ -740,7 +741,7 @@ class Host:
         except PdsError as err:
             raise PdsHostError(f'cannot parse the PDS3 label {filepath}: {err}') from err
         except (TypeError, ValueError) as err:
-            raise OopsValueError(str(err)) from err
+            raise OopsValueError(f'cannot read the PDS3 label {filepath}: {err}') from err
 
     @classmethod
     def _label_corrector(cls):
