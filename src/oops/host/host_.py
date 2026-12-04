@@ -37,7 +37,7 @@ class Host:
     file and returns its observations; its ``from_index`` reads a PDS3 index and returns
     an iterator that yields the observations of one row at a time, building each when the
     iteration reaches that row. The support methods that a host overrides or calls are
-    private and are described on the documentation page of :mod:`oops.host`.
+    private and are described in the chapter of the Developer's Guide on writing a host.
     """
 
     _HOSTS = []     # A list of all registered Host subclasses.
@@ -589,8 +589,10 @@ class Host:
                 values to be passed to the :class:`~pdsparser.Pds3Label` parser.
             correct (collections.abc.Callable, optional): A function with the signature
                 ``(str, FCPath) -> str`` that corrects the text of a PDS3 label, such as
-                a host's :meth:`_correct_label_text`; None to parse the label as it is
-                written.
+                a host's :meth:`_correct_label_text`, applied before the label is parsed.
+                None to parse the label as it is written and, if it cannot be parsed, to
+                parse it again with the correction of label text of each host in `hosts`
+                that has one.
 
         Returns:
             tuple[type, (Pds3Label | VicarLabel | VicarImage | HDUList | FCPath)]:
