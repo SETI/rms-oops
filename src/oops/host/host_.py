@@ -200,7 +200,9 @@ class Host:
         it is written, with the "strict" method unless `pds3_options` selects another, and
         every registered host is asked whether it recognizes the label. If no host does,
         the first row of the index is read, and only that row, and offered to each host
-        that could not tell from the label. Exactly one host must claim the index.
+        that could not tell from the label. Exactly one host must claim the index. That
+        first row is read before this method returns, so an error in reading it is raised
+        when the method is called.
 
         The host's own ``from_index`` is then given the path and every argument as the
         caller gave it, `label` and `pds3_options` included; the label parsed here is not
@@ -285,11 +287,14 @@ class Host:
                 its label or from its first row, or if the detector of one raises an
                 exception. The message names each claimant, or the host whose detector
                 failed.
-            HostIndexError: If the label of `filepath` does not describe a table that can
-                be read, when the first row is needed to identify the host.
+            HostIndexError: If the first row is needed to identify the host and the label
+                of `filepath` does not describe a table that can be read, or the first row
+                cannot be read.
             OopsValueError: If a value in `pds3_options` is invalid, or if the parser
                 cannot convert a value in the index label.
-            OSError: If `filepath` does not exist or cannot be read.
+            OSError: If `filepath` does not exist or cannot be read, or if the first row
+                is needed to identify the host and the table file does not exist or cannot
+                be read.
             PdsHostError: If `filepath` uses invalid PDS label syntax.
             UnknownHostError: If `filepath` is not associated with any registered Host
                 subclass.

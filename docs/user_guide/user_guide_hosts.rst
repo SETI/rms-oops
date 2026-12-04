@@ -136,7 +136,9 @@ each of those hosts. As for a file, exactly one host must claim the index.
 The rows are read 100 at a time as the iteration proceeds, and each row's observation is
 built when the iteration reaches that row, so an index of any size is read while only a
 few rows are held in memory. An error in a row is raised when the iteration reaches that
-row, and the iteration ends there.
+row, and the iteration ends there. The one exception is the first row when no host claims
+the label: the call reads that row itself, so an error in reading it is raised when the
+call is made.
 
 Many indexes have a supplemental index: a second table with more columns for the same
 products, whose columns are merged into each row. The ``supplement`` argument selects it.
@@ -172,10 +174,18 @@ These errors are raised when the call is made:
   :class:`FileNotFoundError` for a missing label.
 - :class:`~oops.host.HostIndexError` for a label that does not describe a readable table,
   or a required supplement whose name the index's name does not give.
+- When no host claims the index label, the call reads the first row of the index before it
+  returns, so these errors from that row are also raised when the call is made:
+  :class:`FileNotFoundError` for a missing index table file, and
+  :class:`~oops.host.HostIndexError` for a first row that cannot be read. Given
+  ``row_dicts``, the call takes the first row from it instead, and an error raised in
+  giving that row is raised when the call is made. The supplement is read only as the
+  iteration proceeds.
 
 These are raised as the iteration reaches the row concerned:
 
-- :class:`FileNotFoundError` when the iteration starts, if a table file does not exist.
+- :class:`FileNotFoundError` when the iteration starts, if a table file does not exist and
+  the call did not already read it for the first row.
 - :class:`~oops.host.HostIndexError` for a table file that holds fewer rows than its label
   says, after every row it holds, or more, after the last row.
 - :class:`~oops.host.HostIndexError` for a row that is longer than the label says. The
