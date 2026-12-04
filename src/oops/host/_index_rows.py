@@ -179,13 +179,13 @@ def column_validator(names):
     return validator
 
 
-def passes_filter(row, filter):
+def passes_filter(row, filter_):
     """True if a row passes a filter.
 
     Parameters:
         row (dict[str, Any]): The row.
-        filter (dict[str, Any]): Column names, each with a value, a set, list, or tuple of
-            values, or a tuple of two values that bound a range. A row passes if every
+        filter_ (dict[str, Any]): Column names, each with a value, a set, list, or tuple
+            of values, or a tuple of two values that bound a range. A row passes if every
             column it lists equals the value, is one of the values, or lies within the
             range, bounds included.
 
@@ -193,10 +193,10 @@ def passes_filter(row, filter):
         bool: True if the row passes.
 
     Raises:
-        KeyError: If the row lacks a column that `filter` names.
+        KeyError: If the row lacks a column that `filter_` names.
     """
 
-    for (key, values) in filter.items():
+    for (key, values) in filter_.items():
         value = row[key]
         if isinstance(values, tuple) and len(values) == 2:
             if value < values[0] or value > values[1]:
@@ -212,28 +212,28 @@ def passes_filter(row, filter):
     return True
 
 
-def filtered(rows, filter):
+def filtered(rows, filter_):
     """Yield the rows that pass a filter, testing each when the iteration reaches it.
 
     Parameters:
         rows (collections.abc.Iterable[dict[str, Any]]): The rows.
-        filter (dict[str, Any] | None): The filter, as for :func:`passes_filter`; None or
+        filter_ (dict[str, Any] | None): The filter, as for :func:`passes_filter`; None or
             empty to pass every row.
 
     Yields:
         dict[str, Any]: Each row that passes.
 
     Raises:
-        KeyError: When the iteration reaches a row that lacks a column that `filter`
+        KeyError: When the iteration reaches a row that lacks a column that `filter_`
             names.
     """
 
-    if not filter:
+    if not filter_:
         yield from rows
         return
 
     for row in rows:
-        if passes_filter(row, filter):
+        if passes_filter(row, filter_):
             yield row
 
 
