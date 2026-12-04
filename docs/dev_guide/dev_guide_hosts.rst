@@ -118,7 +118,9 @@ of its own.
     not None, and a ``frame`` override, such as a :class:`~oops.frame.Cmatrix`, is used
     as it is given. ``timeshift``, ``tracker``, ``parallel``, and ``navigation`` wrap the
     cadence, path, and frame as the docstring of :meth:`~oops.host.Host.from_file`
-    describes. Any other keyword is ignored. The subfields that name the files are not
+    describes. ``tracker`` needs a target, from the dictionary or from the ``target``
+    override, and raises :class:`~oops.OopsValueError` without one. Any other keyword is
+    ignored. The subfields that name the files are not
     set here.
 
 The subfields that name the files

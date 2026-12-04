@@ -139,6 +139,17 @@ def test_an_unknown_target_name_is_rejected() -> None:
         Host._apply_overrides(_params('NOT_A_BODY'), tracker='start')
 
 
+def test_a_tracker_without_a_target_is_rejected() -> None:
+    """The host gives no target, and the caller gives none either."""
+
+    params = _params(None)
+    del params['target']
+
+    with pytest.raises(OopsValueError, match="^tracker 'start' requires a target, and "
+                                             'the observation has none; '):
+        Host._apply_overrides(params, tracker='start')
+
+
 def test_a_target_override_is_tracked() -> None:
     """The target given as an override, not the default target, is the one tracked."""
 

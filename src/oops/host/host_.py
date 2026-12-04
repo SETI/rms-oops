@@ -1353,7 +1353,8 @@ class Host:
             dict: The `params` dictionary, modified in place.
 
         Raises:
-            OopsValueError: If an input parameter is invalid.
+            OopsValueError: If an input parameter is invalid, or if `tracker` is given
+                and neither `params` nor the `target` override gives a target.
         """
 
         # Override certain standard attributes
@@ -1398,7 +1399,11 @@ class Host:
             epoch = times[0] + tfrac * (times[1] - times[0])
 
             # Convert body to path or None
-            target = params['target']
+            target = params.get('target')
+            if target is None:
+                raise OopsValueError(f'tracker {tracker!r} requires a target, and the '
+                                     'observation has none; give one with the target '
+                                     'argument, or "NONE" for inertial pointing')
             if isinstance(target, str) and target.upper() == 'NONE':
                 target_path = None
             else:
