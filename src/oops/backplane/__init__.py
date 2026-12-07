@@ -11,7 +11,6 @@ from polymath               import Boolean, Pair, Qube, Scalar, Vector3
 from oops._exceptions       import OopsValueError
 from oops.body              import Body
 from oops.config            import LOGGING
-from oops.event             import Event
 from oops.frame             import Frame
 from oops.mutable           import Mutable
 from oops.surface.ansa      import Ansa
@@ -187,9 +186,8 @@ class Backplane(Mutable):
         # through which photon solutions pass on their way to J2000. Defining it in J2000
         # keeps the gridless backplanes from evaluating the observation's frame, which
         # might not be defined at these times.
-        gridless_event = self.obs.gridless_event(self.meshgrid, time=self._time)
-        self._obs_gridless_event = Event(gridless_event.time, Vector3.ZERO,
-                                         self.obs.path, Frame.J2000)
+        self._obs_gridless_event = self.obs.gridless_event(self.meshgrid, time=self._time,
+                                                           frame=Frame.J2000)
 
         # The surface_events dictionary comes in two versions, with and without
         # derivatives with respect to los and time.
