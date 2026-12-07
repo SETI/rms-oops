@@ -10,10 +10,28 @@ import pytest
 from polymath         import Boolean, Scalar
 from oops.backplane   import Backplane
 from oops.config      import LOGGING
+from oops.frame       import Frame
 from oops.observation import Snapshot
 
 PLANET = 'SATURN'
 RING = 'SATURN:RING'
+
+
+class _UndefinedFrame(Frame):
+    """A camera frame that cannot be evaluated at any time, like a gap in a C kernel."""
+
+    def __init__(self) -> None:
+        """An unregistered frame defined relative to J2000."""
+
+        self._reference = Frame.J2000
+        self._origin = None
+        self._shape = ()
+        self._register()
+
+    def transform_at_time(self, time: object, *, quick: object = None) -> None:
+        """Fail, as a frame does outside the interval its kernels cover."""
+
+        raise RuntimeError('frame is undefined at this time')
 
 
 ##########################################################################################
@@ -235,6 +253,34 @@ def test_an_inventory_gives_the_same_geometry(saturn_obs: Snapshot) -> None:
 
     assert np.all(with_inventory.where_intercepted(PLANET).vals
                   == plain.where_intercepted(PLANET).vals)
+
+
+@pytest.fixture
+def unpointed_bp(saturn_obs: Snapshot) -> Backplane:
+    """A Backplane of the Saturn observation, but with a camera frame that is undefined."""
+
+    obs = Snapshot(('u', 'v'), cadence=saturn_obs.cadence, fov=saturn_obs.fov,
+                   path=saturn_obs.path, frame=_UndefinedFrame())
+    return Backplane(obs)
+
+
+def test_a_gridded_backplane_needs_the_camera_frame(unpointed_bp: Backplane) -> None:
+    """The line of sight of each pixel cannot be found without the camera frame."""
+
+    with pytest.raises(RuntimeError, match='frame is undefined'):
+        unpointed_bp.right_ascension()
+
+
+@pytest.mark.parametrize('name', ['_aries_ring_longitude', 'center_right_ascension',
+                                  'center_declination', 'center_distance',
+                                  'sub_observer_longitude'])
+def test_a_gridless_backplane_does_not_need_the_camera_frame(
+        unpointed_bp: Backplane, bp: Backplane, name: str) -> None:
+    """A gridless backplane has no line of sight, so the camera frame plays no part."""
+
+    expected = getattr(bp, name)(PLANET).vals
+
+    assert getattr(unpointed_bp, name)(PLANET).vals == expected
 
 
 def test_backplane_survives_a_pickle_round_trip(saturn_obs: Snapshot) -> None:
