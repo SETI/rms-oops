@@ -119,19 +119,28 @@ def first_row(table, filepath):
         rows.close()
 
 
-def row_path(row, key):
+def row_path(row, key, table):
     """The path of the file that a row gives, as the table writes it.
 
     Parameters:
         row (dict[str, Any]): The row.
         key (tuple[str, ...]): The names of the columns whose values, joined with "/",
             give the path.
+        table (str): The table the row belongs to, for the message, such as "index
+            <path>".
 
     Returns:
         str: The path.
+
+    Raises:
+        HostIndexError: If the row lacks a column of `key`.
     """
 
-    return '/'.join(str(row[name]) for name in key)
+    try:
+        return '/'.join(str(row[name]) for name in key)
+    except KeyError as err:
+        raise HostIndexError(f'the {table} has no column {err.args[0]}, which gives the '
+                             f'file of each row') from err
 
 
 def path_key(path):
@@ -300,7 +309,7 @@ def _check_pair(validate, index_row, supplement_row, i, files):
 
 
 def pair_by_position(index_rows, supplement_rows, *, index_key, supplement_key, validate,
-                     files):
+                     index_file, supplement_file):
     """Yield each index row merged with the supplement row in the same position.
 
     Both tables are read in step, one row of each at a time. Where both rows have a
@@ -313,24 +322,28 @@ def pair_by_position(index_rows, supplement_rows, *, index_key, supplement_key, 
         supplement_key (tuple[str, ...]): The columns that give the file of a supplement
             row.
         validate (collections.abc.Callable | None): The check of each pair; None for none.
-        files (str): The paths to the index and the supplement, for error messages.
+        index_file (FCPath): The path to the index, for error messages.
+        supplement_file (FCPath): The path to the supplement, for error messages.
 
     Yields:
         dict[str, Any]: Each merged row, in index order.
 
     Raises:
-        HostIndexError: At an index row, counting from 0, whose file is not the file of
+        HostIndexError: At the first row of a table that lacks a column of its file key;
+            at an index row, counting from 0, whose file is not the file of
             the supplement row in the same position, which fails `validate`, or for which
             the supplement has ended; after the last index row, if the supplement has
             more rows.
     """
 
+    files = f'{index_file}, {supplement_file}'
     for (i, index_row) in enumerate(index_rows):
         supplement_row = next(supplement_rows, _END)
         if supplement_row is _END:
             raise HostIndexError(f'the supplement ends before index row {i}: {files}')
-        index_path = row_path(index_row, index_key)
-        supplement_path = row_path(supplement_row, supplement_key)
+        index_path = row_path(index_row, index_key, f'index {index_file}')
+        supplement_path = row_path(supplement_row, supplement_key,
+                                       f'supplement {supplement_file}')
         if path_key(index_path) != path_key(supplement_path):
             raise HostIndexError(f'index row {i} gives {index_path!r} but the '
                                  f'supplement row in the same position gives '
@@ -344,7 +357,7 @@ def pair_by_position(index_rows, supplement_rows, *, index_key, supplement_key, 
 
 
 def pair_by_file(index_rows, supplement_rows, *, index_key, supplement_key, validate,
-                 files):
+                 index_file, supplement_file):
     """Yield each index row merged with the supplement row that gives the same file.
 
     The index is read as the iteration proceeds. The supplement is read ahead only as far
@@ -359,13 +372,15 @@ def pair_by_file(index_rows, supplement_rows, *, index_key, supplement_key, vali
         supplement_key (tuple[str, ...]): The columns that give the file of a supplement
             row.
         validate (collections.abc.Callable | None): The check of each pair; None for none.
-        files (str): The paths to the index and the supplement, for error messages.
+        index_file (FCPath): The path to the index, for error messages.
+        supplement_file (FCPath): The path to the supplement, for error messages.
 
     Yields:
         dict[str, Any]: Each merged row, in index order.
 
     Raises:
-        HostIndexError: At an index row, counting from 0, that fails `validate`; at a
+        HostIndexError: At the first row of a table that lacks a column of its file key;
+            at an index row, counting from 0, that fails `validate`; at a
             supplement row that repeats the file of a supplement row that is still held;
             at an index row whose file the supplement does not list, once the whole
             supplement has been read, which is also where an index that lists a file
@@ -377,11 +392,12 @@ def pair_by_file(index_rows, supplement_rows, *, index_key, supplement_key, vali
     # Only the rows read ahead are kept. A set of every file already paired would find a
     # repeated file sooner, but it would grow with the index; a repeat still raises, at
     # the end of the supplement.
+    files = f'{index_file}, {supplement_file}'
     held = {}           # path key -> (path, supplement row), read but not yet paired
     supplement_rows = enumerate(supplement_rows)
 
     for (i, index_row) in enumerate(index_rows):
-        index_path = row_path(index_row, index_key)
+        index_path = row_path(index_row, index_key, f'index {index_file}')
         key = path_key(index_path)
         while key not in held:
             (j, supplement_row) = next(supplement_rows, (None, _END))
@@ -389,7 +405,8 @@ def pair_by_file(index_rows, supplement_rows, *, index_key, supplement_key, vali
                 raise HostIndexError(f'the supplement does not list the file of index '
                                      f'row {i}, {index_path!r}, or lists it fewer times '
                                      f'than the index: {files}')
-            supplement_path = row_path(supplement_row, supplement_key)
+            supplement_path = row_path(supplement_row, supplement_key,
+                                       f'supplement {supplement_file}')
             supplement_path_key = path_key(supplement_path)
             if supplement_path_key in held:
                 raise HostIndexError(f'the supplement gives {supplement_path!r} a second '
@@ -401,7 +418,7 @@ def pair_by_file(index_rows, supplement_rows, *, index_key, supplement_key, vali
         yield supplement_row | index_row
 
     unpaired = [path for (path, _) in held.values()]
-    unpaired += [row_path(row, supplement_key) for (_, row) in
+    unpaired += [row_path(row, supplement_key, f'supplement {supplement_file}') for (_, row) in
                  itertools.islice(supplement_rows, 1)]
     if unpaired:
         raise HostIndexError(f'the supplement lists files that the index does not, or '

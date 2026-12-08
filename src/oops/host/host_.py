@@ -140,7 +140,9 @@ class Host:
                 fixed offset. Note that no more than one of `parallel` and `tracker` can
                 be specified.
             **kwargs:
-                Any other instrument-specific parameters, as needed.
+                Any other keyword arguments, passed on to the `from_file` of the host that
+                claims the file. A host takes the keywords of its own explicitly and
+                raises TypeError for a keyword it does not take.
 
         Returns:
             Observation | ObsArray | None: An Observation or a tuple or array of
@@ -273,7 +275,9 @@ class Host:
                 time, different frame and FOV) relative to which this Observation has a
                 fixed offset. Note that no more than one of `parallel` and `tracker` can
                 be specified.
-            **kwargs: Additional keyword arguments, passed to the host's ``from_index``.
+            **kwargs: Any other keyword arguments, passed on to the ``from_index`` of the
+                host that claims the index. A host takes the keywords of its own
+                explicitly and raises TypeError for a keyword it does not take.
 
         Returns:
             collections.abc.Iterator[Observation | ObsArray | None]: The host's iterator,
@@ -491,7 +495,9 @@ class Host:
 
         Parameters:
             row_dict (dict): A dictionary containing the content of one row of an index
-                file.
+                file, as the index table gives it, before any supplement is read or
+                paired with it. A detector cannot use a column that only the supplement
+                has.
 
         Returns:
             bool: True if this label describes data from the host/instrument; False
@@ -617,6 +623,8 @@ class Host:
                 subclass :class:`~PdsHostError` is returned for PDS-formatted files and
                 :class:`~VicarHostError` is returned for VICAR files, including a
                 truncated or unreadable one, naming the file.
+            HostError: If this host's :meth:`_correct_label_text` raises an exception; the
+                message names the host and the file.
             OopsValueError: If the value in `pds3_options` is invalid.
             OSError: If the file does not exist or cannot be read.
             WrongHostError: If `fileinfo` is not associated with this Host subclass.
@@ -630,7 +638,8 @@ class Host:
         _, parsed = Host._identify_and_parse(fileinfo, hosts=[cls],
                                              formats=formats, astrometry=astrometry,
                                              pds3_options=pds3_options,
-                                             correct=cls._label_corrector())
+                                             correct=Host._offered_correction(
+                                                 cls, f'PDS3 label {fileinfo}'))
         return parsed
 
     @staticmethod
@@ -801,6 +810,8 @@ class Host:
             Pds3Label: The label, whose `filepath` is `filepath`.
 
         Raises:
+            HostError: If `correct` raises an exception, as a host's correction does when
+                :meth:`_offered_correction` supplies it.
             OopsValueError: If `pds3_options` holds an invalid value, or if the parser
                 cannot convert a value in the label. The message has the form "cannot
                 read the PDS3 label <filepath>: <parser's message>".
@@ -811,9 +822,11 @@ class Host:
         """
 
         filepath = FCPath(filepath)
-        (source, options) = Host._pds3_source(filepath, pds3_options, correct)
         try:
+            (source, options) = Host._pds3_source(filepath, pds3_options, correct)
             return Host._pds3_label(source, filepath, options)
+        except HostError:
+            raise       # a host's correction failed; the message names the host
         except PdsError as err:
             raise PdsHostError(f'cannot parse the PDS3 label {filepath}: {err}') from err
         except (TypeError, ValueError) as err:
@@ -1186,7 +1199,8 @@ class Host:
                 else _index_rows.pair_by_position)
         rows = pair(index_rows, _index_rows.stream_rows(supp_table, supplement_path),
                     index_key=cls.INDEX_FILE_KEY, supplement_key=cls.SUPPLEMENT_FILE_KEY,
-                    validate=validate, files=files)
+                    validate=validate, index_file=filepath,
+                    supplement_file=supplement_path)
         return _index_rows.filtered(rows, filter)
 
     @classmethod
@@ -1352,7 +1366,8 @@ class Host:
                 time, different frame and FOV) relative to which this Observation has a
                 fixed offset. Note that no more than one of `parallel` and `tracker` can
                 be specified.
-            **kwargs: Any additional host-specific parameters, ignored here.
+            **kwargs: Keywords of the host's own, which this method does not use. Only
+                the standard overrides named above are applied here.
 
         Returns:
             dict: The `params` dictionary, modified in place.

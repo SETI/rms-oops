@@ -363,6 +363,31 @@ def test_a_host_can_name_its_own_file_key(tmp_path: Path) -> None:
 
     assert _column(_FileNameKey._index_rows(label), 'VAL') == ['x']
 
+@pytest.mark.parametrize('host', [_ByPosition, _ByFile])
+def test_an_index_without_a_file_key_column_fails_at_its_first_row(
+        tmp_path: Path, host: type[Host]) -> None:
+    label = write_table(tmp_path, 'vol_index', {'VOLUME_ID': ['V1'], 'NUM': ['1']})
+    _supplement(tmp_path, 'A', VAL=['a'])
+
+    with pytest.raises(HostIndexError, match='^the index .*vol_index.lbl has no column '
+                                             'FILE_SPECIFICATION_NAME, which gives the '
+                                             'file of each row$') as excinfo:
+        next(host._index_rows(label))
+    assert isinstance(excinfo.value.__cause__, KeyError)
+
+
+@pytest.mark.parametrize('host', [_ByPosition, _ByFile])
+def test_a_supplement_without_a_file_key_column_fails_at_its_first_row(
+        tmp_path: Path, host: type[Host]) -> None:
+    label = _index(tmp_path, 'A')
+    write_table(tmp_path, 'vol_supplemental_index', {'VOLUME_ID': ['V1'], 'VAL': ['a']})
+
+    with pytest.raises(HostIndexError, match='^the supplement .*vol_supplemental_index.'
+                                             'lbl has no column FILE_SPECIFICATION_NAME, '
+                                             'which gives the file of each row$'):
+        next(host._index_rows(label))
+
+
 ##########################################################################################
 # Pairing by file
 ##########################################################################################

@@ -113,7 +113,9 @@ Every host accepts the same arguments that replace what it would build:
 
 The API reference of :meth:`Host.from_file <oops.host.Host.from_file>` describes each
 argument in full. A host may accept further arguments of its own, which its package
-documents; :meth:`Host.from_file <oops.host.Host.from_file>` passes them on to it.
+documents. Extra keywords are passed on to the host, and a host raises :class:`TypeError`
+for a keyword it does not take. :meth:`Host.from_index <oops.host.Host.from_index>`
+passes keywords on in the same way.
 
 .. _user_guide_hosts_index:
 
@@ -194,6 +196,8 @@ These are raised as the iteration reaches the row concerned:
 - :class:`~oops.host.HostIndexError` for an index row and a supplement row that give
   different files or do not match, an index row for which the supplement has no row,
   and, after the last index row, supplement rows that were not paired with any index row.
+  The first row of an index or a supplement that lacks a column that gives the file of
+  its rows raises the same error, and the message gives the column and the table.
 - :class:`KeyError` for a row that lacks a column that ``filter`` tests.
 - Any error that the host raises as it builds an observation from a row.
 

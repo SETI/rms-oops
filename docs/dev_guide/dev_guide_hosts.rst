@@ -60,7 +60,9 @@ returns True for a file of this host, and the default returns False:
     Given the parsed label of a PDS3 index. It returns None if the label cannot tell, in
     which case ``_detect_in_row`` is asked about the first row.
 ``_detect_in_row(row_dict)``
-    Given the first row of an index, as a dictionary of column values.
+    Given the first row of an index, as a dictionary of column values. The row is the
+    index row as the index table gives it, before any supplement is read or paired with
+    it, so a host cannot detect its index by a column that only the supplement has.
 
 A detector must recognize the files of its own instrument and no others. Two hosts that
 both claim a file or an index make the read fail, with a message that lists them both.
@@ -119,8 +121,10 @@ of its own.
     as it is given. ``timeshift``, ``tracker``, ``parallel``, and ``navigation`` wrap the
     cadence, path, and frame as the docstring of :meth:`~oops.host.Host.from_file`
     describes. ``tracker`` needs a target, from the dictionary or from the ``target``
-    override, and raises :class:`~oops.OopsValueError` without one. Any other keyword is
-    ignored. The subfields that name the files are not
+    override, and raises :class:`~oops.OopsValueError` without one. Any other keyword in
+    ``kwargs`` is left unused by this method; a host takes the keywords of its own as
+    explicit keyword arguments of its ``from_file`` and ``from_index``, so that it
+    raises :class:`TypeError` for any keyword it does not take. The subfields that name the files are not
     set here.
 
 The subfields that name the files
@@ -287,8 +291,9 @@ parser cannot convert, and :class:`FileNotFoundError` for a missing label. It ra
 for a required supplement whose name the index's name does not give, and for tables that
 share no column when ``validate`` is not given. The iteration raises the errors that the
 User's Guide lists under :ref:`reading an index <user_guide_hosts_index>`, each at the
-row concerned, and a :class:`KeyError` for a row that lacks a column that a file key
-lists.
+row concerned. When the supplement is paired with the index, the first row of a table
+that lacks a column that a file key lists raises :class:`~oops.host.HostIndexError`, whose
+message gives the column and the table, with its path, as the index or the supplement.
 
 Null values and other tools
 ---------------------------

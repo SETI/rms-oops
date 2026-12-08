@@ -472,6 +472,24 @@ def test_a_label_that_the_hosts_own_correction_cannot_read_is_refused(
         _CorrectsNothing._read_fileinfo(filepath, formats='P')
 
 
+def test_a_correction_that_raises_in_the_hosts_own_read_is_named_with_the_file(
+        tmp_path: Path) -> None:
+    filepath = _write(tmp_path, 'image.lbl', BROKEN_LABEL)
+
+    with pytest.raises(HostError, match='^_correct_label_text of host corrects_badly '
+                                        'failed on PDS3 label .*image.lbl: IndexError: '
+                                        'list index out of range$') as excinfo:
+        _CorrectsBadly._read_fileinfo(filepath, formats='P')
+    assert isinstance(excinfo.value.__cause__, IndexError)
+
+
+def test_an_invalid_option_is_refused_with_a_correction(tmp_path: Path) -> None:
+    filepath = _write(tmp_path, 'image.lbl', BROKEN_LABEL)
+
+    with pytest.raises(OopsValueError, match='^cannot read the PDS3 label .*image.lbl: '):
+        _Corrects._read_fileinfo(filepath, formats='P', pds3_options={'fmt_dirs': None})
+
+
 def test_an_index_label_is_parsed_as_it_is_written(tmp_path: Path) -> None:
     """The correction would break the label, so the index is read only if it is unused."""
 
