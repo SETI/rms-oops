@@ -1092,8 +1092,7 @@ class Host:
                 list, or tuple of values, or a tuple of two values that bound a range. A
                 row is yielded only if every column it lists equals the value, is one of
                 the values, or lies within the range, bounds included.
-            validate (str | list[str] | tuple[str, ...] | collections.abc.Callable,
-                    optional):
+            validate (str | list[str] | tuple[str, ...] | collections.abc.Callable, optional):
                 The check of each pair of rows. A column name, or a list or tuple of
                 them, gives columns whose values the two rows must share. Two strings are
                 the same if either one, in upper case, contains the other, so an empty
@@ -1560,7 +1559,8 @@ class Host:
             raise TypeError(f'{cls.__name__} defines _correct_label_text as a '
                             f'{type(correction).__name__}; it must be a classmethod')
 
-        # Host.from_file and Host.from_index call the constructor of the host they find
+        # Host.from_file and Host.from_index dispatch to the from_file and from_index of
+        # the host they find, so a host that lacks its own would dispatch to them again
         host_from_file = inspect.getattr_static(Host, 'from_file')
         if inspect.getattr_static(cls, 'from_file') is host_from_file:
             raise TypeError(f'{cls.__name__} does not define from_file')
