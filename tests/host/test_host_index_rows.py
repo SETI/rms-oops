@@ -266,6 +266,13 @@ def test_a_missing_explicit_supplement_is_not_found(tmp_path: Path) -> None:
         _ByPosition._index_rows(label, supplement=tmp_path / 'nowhere.lbl')
 
 
+def test_an_empty_supplement_path_is_a_missing_path(tmp_path: Path) -> None:
+    label = _index(tmp_path, 'A')
+
+    with pytest.raises(FileNotFoundError):
+        _ByPosition._index_rows(label, supplement='')
+
+
 def test_a_missing_optional_explicit_supplement_is_skipped(tmp_path: Path) -> None:
     label = _index(tmp_path, 'A')
     rows = _ByPosition._index_rows(label, supplement=tmp_path / 'nowhere.lbl',

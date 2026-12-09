@@ -16,9 +16,9 @@ from pdstable  import PdsTable
 
 from ._errors import HostIndexError, PdsHostError
 
-# The number of rows that PdsTable reads and parses at a time. A larger number reads a long
-# index a little faster but holds more rows in memory, and a row that is longer than the
-# label says holds back every row read with it.
+# The number of rows that PdsTable reads and parses at a time. A larger number reads a
+# long index a little faster but holds more rows in memory, and a row that is longer than
+# the label says holds back every row read with it.
 CHUNK_ROWS = 100
 
 # The number of paths that an error message about unpaired supplement rows lists
@@ -191,8 +191,10 @@ def same_value(value1, value2):
     Two strings are the same if either one, in upper case, contains the other. The rule
     is a loose one: an empty string is the same as any string, and "C1" is the same as
     "C12". An array or sequence, such as the value of a column with more than one item,
-    is the same as another with the same shape and the same values. Any other two values
-    are the same if they are equal. A NaN is the same as a NaN, alone or in an array.
+    is the same as another with the same shape and the same values, compared exactly: the
+    strings in two arrays must match in case and length, unlike two scalar strings. Any
+    other two values are the same if they are equal. A NaN is the same as a NaN, alone or
+    in an array.
 
     Parameters:
         value1 (Any): One value.
@@ -418,8 +420,8 @@ def pair_by_file(index_rows, supplement_rows, *, index_key, supplement_key, vali
         yield supplement_row | index_row
 
     unpaired = [path for (path, _) in held.values()]
-    unpaired += [row_path(row, supplement_key, f'supplement {supplement_file}') for (_, row) in
-                 itertools.islice(supplement_rows, 1)]
+    unpaired += [row_path(row, supplement_key, f'supplement {supplement_file}')
+                 for (_, row) in itertools.islice(supplement_rows, 1)]
     if unpaired:
         raise HostIndexError(f'the supplement lists files that the index does not, or '
                              f'lists them more times, such as '

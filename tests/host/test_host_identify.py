@@ -51,6 +51,10 @@ class _HostA(Host):
     NAME = 'host_a'
 
     @staticmethod
+    def from_file(filepath: object, **kwargs: object) -> None:
+        raise NotImplementedError
+
+    @staticmethod
     def _detect_in_pds3(label: object) -> bool:
         return False
 
@@ -255,5 +259,33 @@ def test_a_correction_written_as_a_static_method_cannot_be_registered(
     with pytest.raises(TypeError, match='^_StaticCorrection defines _correct_label_text '
                                         'as a staticmethod; it must be a classmethod$'):
         _StaticCorrection._register()
+
+
+def test_a_host_without_its_own_from_file_cannot_be_registered(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    class _NoFromFile(Host):
+        NAME = 'no from_file'
+
+    monkeypatch.setattr(Host, '_HOSTS', [])
+    monkeypatch.setattr(Host, '_LOOKUP', {})
+
+    with pytest.raises(TypeError, match='^_NoFromFile does not define from_file$'):
+        _NoFromFile._register()
+
+
+def test_a_detector_of_indexes_without_its_own_from_index_cannot_be_registered(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    class _NoFromIndex(_HostA):
+
+        @staticmethod
+        def _detect_in_index(label: object) -> bool:
+            return True
+
+    monkeypatch.setattr(Host, '_HOSTS', [])
+    monkeypatch.setattr(Host, '_LOOKUP', {})
+
+    with pytest.raises(TypeError, match='^_NoFromIndex overrides _detect_in_index but '
+                                        'does not define from_index$'):
+        _NoFromIndex._register()
 
 ##########################################################################################

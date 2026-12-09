@@ -1092,14 +1092,16 @@ class Host:
                 list, or tuple of values, or a tuple of two values that bound a range. A
                 row is yielded only if every column it lists equals the value, is one of
                 the values, or lies within the range, bounds included.
-            validate (str | list[str] | tuple[str, ...] | collections.abc.Callable, optional):
+            validate (str | list[str] | tuple[str, ...] | collections.abc.Callable,
+                    optional):
                 The check of each pair of rows. A column name, or a list or tuple of
                 them, gives columns whose values the two rows must share. Two strings are
                 the same if either one, in upper case, contains the other, so an empty
                 string is the same as any string, and "C1" is the same as "C12". Two
                 arrays, as in a column with more than one item, are the same if they have
-                the same shape and values. NaN is the same as NaN. An empty list
-                or tuple skips the comparison of columns, so the only check is the
+                the same shape and values, compared exactly, so that the strings in
+                two arrays must match in case and length. NaN is the same as NaN. An empty
+                list or tuple skips the comparison of columns, so the only check is the
                 pairing's comparison of the files. A function with the signature
                 ``(dict[str, Any], dict[str, Any]) -> bool`` receives the index row and
                 the supplement row and returns True if they match; it either returns
@@ -1165,7 +1167,7 @@ class Host:
             supplement_path = cls._supplement_path(filepath)
             if supplement_path is None and require_supplement:
                 raise HostIndexError(f'supplemental index required for {filepath}')
-        elif supplement:
+        elif supplement is not None:
             supplement_path = FCPath(supplement)
 
         supp_table = None
@@ -1543,7 +1545,10 @@ class Host:
         Raises:
             TypeError: If the class is not a Host subclass, or if it defines
                 :meth:`_correct_label_text` as anything but a class method, such as a
-                static method. The message gives the class and what it defined.
+                static method, or if it does not define its own ``from_file``, or its own
+                ``from_index`` while it overrides :meth:`_detect_in_index`; the
+                :class:`Host` versions would dispatch back to the class without end. The
+                message gives the class and what it defined or lacks.
         """
 
         if not issubclass(cls, Host):
@@ -1554,6 +1559,17 @@ class Host:
         if not isinstance(correction, classmethod):
             raise TypeError(f'{cls.__name__} defines _correct_label_text as a '
                             f'{type(correction).__name__}; it must be a classmethod')
+
+        # Host.from_file and Host.from_index call the constructor of the host they find
+        host_from_file = inspect.getattr_static(Host, 'from_file')
+        if inspect.getattr_static(cls, 'from_file') is host_from_file:
+            raise TypeError(f'{cls.__name__} does not define from_file')
+        if (inspect.getattr_static(cls, '_detect_in_index')
+                is not inspect.getattr_static(Host, '_detect_in_index')
+                and inspect.getattr_static(cls, 'from_index')
+                is inspect.getattr_static(Host, 'from_index')):
+            raise TypeError(f'{cls.__name__} overrides _detect_in_index but does not '
+                            f'define from_index')
 
         if cls not in Host._HOSTS:
             Host._HOSTS.append(cls)

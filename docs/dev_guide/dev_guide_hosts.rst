@@ -34,13 +34,16 @@ after the class is defined:
 
 ``_register()`` adds the class to the list of hosts that :meth:`Host.from_file
 <oops.host.Host.from_file>` and :meth:`Host.from_index <oops.host.Host.from_index>`
-consider, once, however often the module is imported. The ``__init__.py`` of the ``oops``
-subpackage imports every host module, so that importing the subpackage registers all of
-the package's hosts. The ``__init__.py`` at the top of the package gives the name of each
-host class without importing ``oops``, and imports the ``oops`` subpackage when one of
-those names is first used, through a module ``__getattr__``. A program that uses only the
-package's other tools then never loads ``oops``. The ``rms-host-cassini`` package is a
-complete example.
+consider, once, however often the module is imported. The class must define its own
+``from_file``, and its own ``from_index`` if it overrides ``_detect_in_index``; otherwise
+``_register()`` raises :class:`TypeError`, because the calls of the
+:class:`~oops.host.Host` versions would return to the class and never end. The
+``__init__.py`` of the ``oops`` subpackage imports every host module, so that importing
+the subpackage registers all of the package's hosts. The ``__init__.py`` at the top of the
+package gives the name of each host class without importing ``oops``, and imports the
+``oops`` subpackage when one of those names is first used, through a module
+``__getattr__``. A program that uses only the package's other tools then never loads
+``oops``. The ``rms-host-cassini`` package is a complete example.
 
 Recognizing a file
 ------------------
@@ -124,8 +127,8 @@ of its own.
     override, and raises :class:`~oops.OopsValueError` without one. Any other keyword in
     ``kwargs`` is left unused by this method; a host takes the keywords of its own as
     explicit keyword arguments of its ``from_file`` and ``from_index``, so that it
-    raises :class:`TypeError` for any keyword it does not take. The subfields that name the files are not
-    set here.
+    raises :class:`TypeError` for any keyword it does not take. The subfields that name
+    the files are not set here.
 
 The subfields that name the files
 ---------------------------------
@@ -224,8 +227,9 @@ both have a column, the row has the index's value and mask. Its arguments are th
     columns whose values the two rows must share. Two strings are the same if either
     one, in upper case, contains the other, so an empty string is the same as any
     string, and "C1" is the same as "C12". Two arrays, as in a column with more than one
-    item, are the same if they have the same shape and the same values. NaN is the same
-    as NaN, alone or in an array. An empty list or tuple skips the comparison of
+    item, are the same if they have the same shape and the same values, compared
+    exactly, so that the strings in two arrays must match in case and length. NaN is the
+    same as NaN, alone or in an array. An empty list or tuple skips the comparison of
     columns. A function of the index row and the supplement row returns True if they
     match. By default, the columns that the two tables share are compared, except those
     of the file keys, and two tables that share no column raise
