@@ -251,12 +251,16 @@ three class attributes:
     until its index row is reached, so a supplement whose rows are k places out of order
     holds at most k rows.
 
-:attr:`~oops.host.Host.INDEX_FILE_KEY` and :attr:`~oops.host.Host.SUPPLEMENT_FILE_KEY`
-    The names of the columns whose values, joined with "/", give the file of an index row
-    and of a supplement row. Both are ("VOLUME_ID", "FILE_SPECIFICATION_NAME") by
-    default, so that a cumulative index that lists one file name under two volumes is
-    paired correctly. A host whose tables give the file in other columns lists them, for
-    example ``("VOLUME_ID", "PATH_NAME", "FILE_NAME")``.
+:attr:`~oops.host.Host.INDEX_FILE_KEY`
+    The names of the columns whose values, joined with "/", give the file of an index
+    row. The default is ("VOLUME_ID", "FILE_SPECIFICATION_NAME"), so that a cumulative
+    index that lists one file name under two volumes is paired correctly. A host whose
+    index gives the file in other columns lists them, for example
+    ``("VOLUME_ID", "PATH_NAME", "FILE_NAME")``.
+
+:attr:`~oops.host.Host.SUPPLEMENT_FILE_KEY`
+    The names of the columns that give the file of a supplement row, with the same
+    default and the same rules.
 
 The files of two rows are compared without regard to case, to a leading "/" or "./", or
 to the extension of the file name, so that a row that gives a product's label matches a
