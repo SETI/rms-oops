@@ -9,6 +9,7 @@ from polymath import Scalar, Pair
 
 from oops.cadence     import DualCadence, Metronome
 from oops.fov         import FlatFOV
+from oops.frame       import Rotation
 from oops.observation import Pixel
 
 
@@ -264,6 +265,20 @@ def test_pixel_gridless_event_without_a_meshgrid_is_shapeless():
     event = obs.gridless_event(shapeless=True)
 
     assert event.time == Scalar(20.)
+
+
+def test_pixel_gridless_event_accepts_a_frame() -> None:
+    """A frame argument replaces the frame of the observation."""
+
+    fov = FlatFOV((0.001,0.001), (1,1))
+    cadence = Metronome(tstart=0., tstride=10., texp=10., steps=4)
+    obs = Pixel(axes=('t'),
+                cadence=cadence, fov=fov, path='SSB', frame='J2000')
+    frame = Rotation(0.5, 'z', 'J2000')
+
+    event = obs.gridless_event(frame=frame)
+
+    assert event.frame is frame.wayframe
 
 
 def test_pixel_uvt_accepts_a_number_without_a_time_axis():
