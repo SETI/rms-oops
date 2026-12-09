@@ -1,5 +1,12 @@
-Appendix: the host modules
-==========================
+Appendix: the deprecated host modules
+=====================================
+
+.. warning::
+
+   This appendix describes the deprecated host modules under ``oops.hosts``, which are
+   being replaced by the host packages that :doc:`user_guide_hosts` describes, one
+   package for each mission. Each module and its entry here will be deleted as soon as
+   every host module has been converted to a host package.
 
 A host module reads the files of one instrument and returns an
 :class:`~oops.Observation`. Each is imported by its full name, ``from oops.hosts.cassini

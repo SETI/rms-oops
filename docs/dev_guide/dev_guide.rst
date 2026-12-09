@@ -18,6 +18,7 @@ and how to add a feature without breaking the rest. The :doc:`User's Guide
    dev_guide_observations
    dev_guide_backplanes
    dev_guide_extending
+   dev_guide_hosts
    dev_guide_testing
    dev_guide_conventions
    dev_guide_api

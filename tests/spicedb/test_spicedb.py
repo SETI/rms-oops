@@ -2,9 +2,11 @@
 # tests/spicedb/test_spicedb.py
 ##########################################################################################
 
+import sqlite3
 from pathlib import Path
 
 import pytest
+from filecache import FCPath
 
 import spicedb
 
@@ -1234,3 +1236,52 @@ def test_set_spice_path_with_no_argument_restores_the_default(
     assert spicedb.get_spice_path().as_posix() == '/env/spice'
 
 ##########################################################################################
+
+
+def _one_ck_database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Open a database holding one C kernel row, released 2010-01-01, for body -82."""
+
+    path = tmp_path / 'one_ck.db'
+    connection = sqlite3.connect(path)
+    connection.execute(
+        'CREATE TABLE SPICEDB(ROW_ID integer PRIMARY KEY AUTOINCREMENT, '
+        'KERNEL_NAME text NOT NULL, KERNEL_VERSION text, FULL_NAME text NOT NULL, '
+        'KERNEL_TYPE text NOT NULL, FILESPEC text NOT NULL, START_TIME text, '
+        'STOP_TIME text, RELEASE_DATE text, SPICE_ID integer, '
+        'LOAD_PRIORITY integer NOT NULL, FILE_NO integer)')
+    connection.execute(
+        'INSERT INTO SPICEDB(KERNEL_NAME, KERNEL_VERSION, FULL_NAME, KERNEL_TYPE, FILESPEC, '
+        'START_TIME, STOP_TIME, RELEASE_DATE, SPICE_ID, LOAD_PRIORITY, FILE_NO) '
+        "VALUES ('TEST-CK', NULL, 'TEST-CK', 'CK', 'test/ck.bc', '2005-01-01T00:00:00', "
+        "'2005-02-01T00:00:00', '2010-01-01T00:00:00', -82, 100, NULL)")
+    connection.commit()
+    connection.close()
+
+    spicedb.close_db()
+    monkeypatch.setattr(spicedb, 'DB_PATH', None)
+    spicedb.open_db(FCPath(path))
+
+
+def test_select_ck_relaxes_an_asof_earlier_than_every_release(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """With the default redo, an asof before every release selects as if none were given."""
+
+    _one_ck_database(tmp_path, monkeypatch)
+    try:
+        kernels = spicedb.select_ck(-82, asof='2000-01-01')
+    finally:
+        spicedb.close_db()
+
+    assert [k.filespec for k in kernels] == ['test/ck.bc']
+
+
+def test_select_ck_without_redo_refuses_an_asof_earlier_than_every_release(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """With redo=False, an asof before every release finds nothing and raises."""
+
+    _one_ck_database(tmp_path, monkeypatch)
+    try:
+        with pytest.raises(ValueError, match='no results found matching query'):
+            spicedb.select_ck(-82, asof='2000-01-01', redo=False)
+    finally:
+        spicedb.close_db()
