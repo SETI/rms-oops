@@ -773,9 +773,10 @@ def test_spicedb():
         ##################################################################################
 
         spicedb.ABSPATH_LIST = []
+        # V02 covers the whole span except the last minutes of V01's final file, which
+        # ends 2.7 minutes after V02's, so that file comes first, below V02
         kernels = spicedb.furnish_ck(-82, name="%PREDICTED%")
-        assert kernels[0] == 'CAS-CK-PREDICTED-V01[1]'
-        assert kernels[1], 'CAS-CK-PREDICTED-V02[1-104]'
+        assert kernels == ['CAS-CK-PREDICTED-V01[104]', 'CAS-CK-PREDICTED-V02[1-104]']
 
         F1 = spicedb.ABSPATH_LIST
         k1 = kernels
@@ -788,7 +789,7 @@ def test_spicedb():
         spicedb.ABSPATH_LIST = []
         kernels = spicedb.furnish_ck(-82, name="%PREDICTED%",
                                   time=('2004-02-01','2018-01-01'))
-        assert kernels[0], 'CAS-CK-PREDICTED-V02[1-104]'
+        assert kernels == ['CAS-CK-PREDICTED-V01[104]', 'CAS-CK-PREDICTED-V02[1-104]']
 
         F1 = spicedb.ABSPATH_LIST
         k1 = kernels
@@ -814,18 +815,21 @@ def test_spicedb():
         spicedb.ABSPATH_LIST = []
         kernels = spicedb.furnish_ck(-82, time=('2005-01-01','2005-02-01'),
                                   asof='2014-01-01')
-        assert kernels == ['CAS-CK-RECONSTRUCTED-V01[69-75]']
-        assert len(spicedb.ABSPATH_LIST) == 7
+        # The reconstructed pointing ends at 2005-01-31T17:07:20; a predicted file covers
+        # the rest of the span
+        assert kernels == ['CAS-CK-PREDICTED-V01[11]', 'CAS-CK-RECONSTRUCTED-V01[69-75]']
+        assert len(spicedb.ABSPATH_LIST) == 8
 
         filenames = list(spicedb.ABSPATH_LIST)
         filenames.sort()
-        assert filenames[0].name == '04361_05002ra.bc'
-        assert filenames[1].name == '05002_05007ra.bc'
-        assert filenames[2].name == '05007_05012ra.bc'
-        assert filenames[3].name == '05012_05017ra.bc'
-        assert filenames[4].name == '05017_05022ra.bc'
-        assert filenames[5].name == '05022_05027ra.bc'
-        assert filenames[6].name == '05027_05032ra.bc'
+        assert filenames[0].name == '05022_05058pj_fsiv.bc'
+        assert filenames[1].name == '04361_05002ra.bc'
+        assert filenames[2].name == '05002_05007ra.bc'
+        assert filenames[3].name == '05007_05012ra.bc'
+        assert filenames[4].name == '05012_05017ra.bc'
+        assert filenames[5].name == '05017_05022ra.bc'
+        assert filenames[6].name == '05022_05027ra.bc'
+        assert filenames[7].name == '05027_05032ra.bc'
 
         ##################################################################################
         spicedb.ABSPATH_LIST = []
