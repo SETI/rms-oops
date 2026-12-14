@@ -18,11 +18,10 @@ geometry. Read its :doc:`introduction </user_guide/user_guide_introduction>` fir
 vocabulary of events, paths, frames and backplanes is new to you, because this guide uses
 that vocabulary without pausing to define it.
 
-Two areas are deliberately left out of this guide. The host modules under
-``oops.hosts``, which read the files of particular instruments, are still being
-reworked, so the process of adding a new instrument is not documented yet. The
-:mod:`spicedb` package, which selects SPICE kernels from a database, is documented only
-by its API reference.
+:doc:`dev_guide_hosts` describes how to write a host, the class that reads the files of
+one instrument. The deprecated host modules under ``oops.hosts`` are left out of this
+guide. The :mod:`spicedb` package, which selects SPICE kernels from a database, is
+documented only by its API reference.
 
 What the package does
 ---------------------

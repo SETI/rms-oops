@@ -1,20 +1,13 @@
 ``oops.host`` subpackage
 ========================
 
-This page documents the ``oops.host`` subpackage, which reads the data files of a mission
-instrument and returns the :class:`~oops.Observation` objects that describe them. The
-base class :class:`~oops.host.Host`, which is also available as ``oops.Host``, is defined
-by the subpackage itself. The concrete hosts that extend it, one per instrument, are not
-part of ``oops``: each mission's hosts are a separate package, such as
-``rms-host-cassini`` or ``rms-host-galileo``, and each host registers itself with
-:class:`~oops.host.Host` when its module is imported.
-
-:meth:`~oops.host.Host.from_file` identifies the host of a data file from its PDS3
-label, VICAR header, FITS header or file name, and :meth:`~oops.host.Host.from_index`
-does the same for each row of a PDS3 index. The subpackage also provides
-:func:`~oops.host.read_pds3_image_array` and :func:`~oops.host.get_fits_image_hdu`,
-which hosts use to read image arrays, and the :class:`~oops.host.HostError` exceptions
-that report a file a host cannot read.
+The ``oops.host`` subpackage defines :class:`~oops.host.Host`, the base class of the
+hosts that read the data files of a mission instrument and return the
+:class:`~oops.Observation` objects that describe them. :class:`~oops.host.Host` is also
+available as ``oops.Host``. The hosts themselves are separate packages, one for each
+mission. The :doc:`User's Guide </user_guide/user_guide_hosts>` describes how to install,
+register, and use them, and the :doc:`Developer's Guide </dev_guide/dev_guide_hosts>`
+describes how to write one.
 
 .. automodule:: oops.host
     :member-order: bysource

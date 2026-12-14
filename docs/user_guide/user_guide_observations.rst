@@ -4,9 +4,11 @@ Observations
 Loading an observation
 ----------------------
 
-Each supported instrument has a *host* module under ``oops.hosts`` whose ``from_file``
-function reads a data file and returns an :class:`~oops.Observation`. The Cassini
-imaging camera is the model:
+An instrument's *host* reads its data files and returns an :class:`~oops.Observation`.
+The hosts are being converted from modules under ``oops.hosts``, which are deprecated, to
+separate packages, one for each mission; :doc:`user_guide_hosts` describes how to install
+and use a host package. This section describes the deprecated modules. In each, a
+``from_file`` function reads a data file. The Cassini imaging camera is the model:
 
 .. code-block:: python
 

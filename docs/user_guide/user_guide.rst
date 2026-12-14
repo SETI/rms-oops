@@ -12,6 +12,7 @@ computing backplanes, either from Python or with the gold master command-line to
    user_guide_installation
    user_guide_configuration
    user_guide_observations
+   user_guide_hosts
    user_guide_backplanes
    user_guide_geometry
    user_guide_gold_master

@@ -1451,7 +1451,7 @@ def select_ck(ids, name=None, time=None, asof=None, after=None, redo=True):
         # Select the C kernels
         kernel_list += _query_kernels("CK", name=name, time=time,
                                             body=id, asof=asof, after=after,
-                                            limit=False)
+                                            redo=redo, limit=False)
 
     # Remove overlapping kernels and sort
     if time is None:
