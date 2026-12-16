@@ -120,10 +120,10 @@ class Host:
                 calibrations that the host attaches; an empty list removes them.
             timeshift (tuple[float, str], optional): Assign a Fittable time shift to one
                 or more attributes of the Observation. The first item is the initial time
-                shift in seconds. The second item is a string indicating which attributes
-                are to be time-shifted: "T" for the start/stop time, "P" for the path,
-                and/or "F" for the frame. If multiple letters are given, the time shifts
-                are coupled to whichever attribute is listed first.
+                shift in seconds. The second item is a string of one or more distinct
+                letters naming the attributes to time-shift: "T" for the start/stop time,
+                "P" for the path, and "F" for the frame. When more than one is given, they
+                share a single time shift, linked to the attribute listed first.
             navigation (tuple[float, ...], optional): Two or three rotation angles in
                 radians to apply to the frame in order to align the calculated geometry
                 with the observed geometry. In this case, a fittable Navigation frame
@@ -256,10 +256,10 @@ class Host:
                 calibration or list of calibrations.
             timeshift (tuple[float, str], optional): Assign a Fittable time shift to one
                 or more attributes of the Observation. The first item is the initial time
-                shift in seconds. The second item is a string indicating which attributes
-                are to be time-shifted: "T" for the start/stop time, "P" for the path,
-                and/or "F" for the frame. If multiple letters are given, the time shifts
-                are coupled to whichever attribute is listed first.
+                shift in seconds. The second item is a string of one or more distinct
+                letters naming the attributes to time-shift: "T" for the start/stop time,
+                "P" for the path, and "F" for the frame. When more than one is given, they
+                share a single time shift, linked to the attribute listed first.
             navigation (tuple[float, ...], optional): Two or three rotation angles in
                 radians to apply to the frame in order to align the calculated geometry
                 with the observed geometry. In this case, a fittable Navigation frame
@@ -1348,10 +1348,10 @@ class Host:
                 calibration or list of calibrations.
             timeshift (tuple[float, str], optional): Assign a Fittable time shift to one
                 or more attributes of the Observation. The first item is the initial time
-                shift in seconds. The second item is a string indicating which attributes
-                are to be time-shifted: "T" for the start/stop time, "P" for the path,
-                and/or "F" for the frame. If multiple letters are given, the time shifts
-                are coupled to whichever attribute is listed first.
+                shift in seconds. The second item is a string of one or more distinct
+                letters naming the attributes to time-shift: "T" for the start/stop time,
+                "P" for the path, and "F" for the frame. When more than one is given, they
+                share a single time shift, linked to the attribute listed first.
             navigation (tuple[float, ...], optional): Two or three rotation angles in
                 radians to apply to the frame in order to align the calculated geometry
                 with the observed geometry. In this case, a fittable Navigation frame
@@ -1392,6 +1392,8 @@ class Host:
                 raise OopsValueError('the timeshift must specify one or more of T/P/F')
             if set(letters) - set('TPF'):
                 raise OopsValueError(f'invalid timeshift letters: {letters}')
+            if len(set(letters)) != len(letters):
+                raise OopsValueError(f'repeated timeshift letters: {letters}')
             arg = None
             for letter in letters:
                 attr = Host._TIMESHIFT_ATTR[letter]
