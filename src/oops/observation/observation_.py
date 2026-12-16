@@ -919,7 +919,8 @@ class Observation(Mutable):
 
         return event
 
-    def gridless_event(self, meshgrid=None, *, tfrac=0.5, time=None, shapeless=False):
+    def gridless_event(self, meshgrid=None, *, tfrac=0.5, time=None, shapeless=False,
+                       frame=None):
         """A photon arrival event irrespective of the direction.
 
         Parameters:
@@ -933,6 +934,8 @@ class Observation(Mutable):
             time (ScalarLike, optional): Scalar of optional absolute time in seconds.
             shapeless (bool, optional): True to return a shapeless event, referring to the
                 mean of all the times.
+            frame (Frame | str, optional): The coordinate frame, or its ID, of the
+                returned Event; None for the frame of this Observation.
 
         Returns:
             Event: The corresponding Event.
@@ -947,7 +950,8 @@ class Observation(Mutable):
         if shapeless:
             time = time.mean()
 
-        return Event(time, Vector3.ZERO, self.path, self.frame)
+        frame = self.frame if frame is None else Frame.as_frame(frame)
+        return Event(time, Vector3.ZERO, self.path, frame)
 
     @staticmethod
     def _scalar_from_indices(indices, axis, *, derivs=True):

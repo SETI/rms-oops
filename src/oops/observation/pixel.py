@@ -261,7 +261,8 @@ class Pixel(Observation):
 
         return event
 
-    def gridless_event(self, meshgrid=None, *, tfrac=0.5, time=None, shapeless=False):
+    def gridless_event(self, meshgrid=None, *, tfrac=0.5, time=None, shapeless=False,
+                       frame=None):
         """A photon arrival event irrespective of the direction.
 
         This overrides the default definition to apply the timing of each sample of the
@@ -280,6 +281,8 @@ class Pixel(Observation):
                 specified, `tfrac` is ignored.
             shapeless (bool, optional): True to return a shapeless event, referring to the
                 mean of all the times.
+            frame (Frame | str, optional): The coordinate frame, or its ID, of the
+                returned Event; None for the frame of this Observation.
 
         Returns:
             Event: The corresponding Event.
@@ -294,8 +297,7 @@ class Pixel(Observation):
         if shapeless:
             time = time.mean()
 
-        event = Event(time, Vector3.ZERO, self.path, self.frame)
-
-        return event
+        frame = self.frame if frame is None else Frame.as_frame(frame)
+        return Event(time, Vector3.ZERO, self.path, frame)
 
 ##########################################################################################

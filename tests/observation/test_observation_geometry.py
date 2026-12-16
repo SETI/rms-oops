@@ -157,6 +157,28 @@ def test_gridless_event_sits_on_the_observer_path(obs: Snapshot) -> None:
     assert obs.gridless_event(obs.meshgrid()).origin == obs.path
 
 
+def test_gridless_event_is_in_the_observation_frame_by_default(obs: Snapshot) -> None:
+    """Without a frame argument, the event uses the frame of the observation."""
+
+    assert obs.gridless_event(obs.meshgrid()).frame_id == 'TEST_GEOMETRY_CAMERA'
+
+
+def test_gridless_event_accepts_a_frame(obs: Snapshot) -> None:
+    """A Frame given as the frame argument replaces the frame of the observation."""
+
+    event = obs.gridless_event(obs.meshgrid(), frame=Frame.J2000)
+
+    assert event.frame_id == 'J2000'
+
+
+def test_gridless_event_accepts_a_frame_id(obs: Snapshot) -> None:
+    """The frame argument can also be the ID of a registered frame."""
+
+    event = obs.gridless_event(obs.meshgrid(), frame='J2000')
+
+    assert event.frame_id == 'J2000'
+
+
 ##########################################################################################
 # _scalar_from_indices
 ##########################################################################################
