@@ -811,12 +811,12 @@ class J2000Frame(NullFrame):
             reference (Frame): The reference Frame, which must be a valid wayframe.
 
         Returns:
-            Frame | None: The "shortcut" SpiceFrame if `reference` is a SpiceFrame; None
+            Frame | None: The "shortcut" Frame if `reference` is a SpiceFrame; None
             otherwise.
         """
 
         if isinstance(reference, Frame._SpiceFrame):
-            return Frame._SpiceFrame.get('J2000', reference)
+            return reference._j2000_shortcut()
 
         return None
 

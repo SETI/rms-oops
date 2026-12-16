@@ -7,7 +7,7 @@ import cspyce
 
 from polymath              import Matrix3, Scalar, Vector3
 from oops._cache           import _Cache
-from oops.frame            import Frame, J2000Frame, LinkedFrame
+from oops.frame            import Frame, J2000Frame, LinkedFrame, ReversedFrame
 from oops.frame.spiceframe import SpiceFrame
 from oops.transform        import Transform
 
@@ -430,6 +430,20 @@ class SpiceType1Frame(SpiceFrame):
         # Otherwise, we need a new SpiceType1Frame
         return SpiceType1Frame(name, tick_tolerance, reference,
                                frame_id=frame_id, cache_size=cache_size)
+
+    def _j2000_shortcut(self):
+        """J2000 relative to this frame, as :class:`~oops.frame.J2000Frame` uses it.
+
+        A Type 1 C kernel has no angular velocity, which the SpiceFrame that SPICE would
+        otherwise provide requires, so this reverses the frame's own transform instead.
+
+        Returns:
+            Frame: The reverse of this frame relative to J2000.
+        """
+
+        wrt_j2000 = SpiceType1Frame.get(self, self._tick_tolerance, Frame.J2000,
+                                        cache_size=self._cache_size)
+        return ReversedFrame(wrt_j2000)
 
     def _get_shortcut(self, reference):
         """A Frame that directly transforms from the given reference to this Frame.

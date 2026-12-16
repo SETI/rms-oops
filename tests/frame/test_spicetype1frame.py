@@ -5,12 +5,13 @@
 import pickle
 
 import cspyce
+import numpy as np
 import pytest
 
 from spicedb                       import get_spice_filecache_prefix
 from polymath                      import Scalar
-from oops.frame                    import (Frame, LinkedFrame, Rotation, SpiceFrame,
-                                           SpinFrame)
+from oops.frame                    import (Frame, LinkedFrame, ReversedFrame, Rotation,
+                                           SpiceFrame, SpinFrame)
 from oops.frame.spicetype1frame    import SpiceType1Frame
 
 # Galileo's scan platform is defined by a Type 1 C kernel. Its frame definition and its
@@ -384,5 +385,42 @@ def test_a_shortcut_through_a_rotating_reference_needs_a_common_origin(galileo_k
 
     with pytest.raises(ValueError, match='LinkedFrame origin mismatch'):
         frame._get_shortcut(spinning.wayframe)
+
+
+def test_j2000_relative_to_the_frame_reverses_its_own_transform(galileo_pointing) -> None:
+    """J2000 relative to a Type 1 frame is the frame's own transform, reversed.
+
+    A Type 1 C kernel has no angular velocity, so the SpiceFrame that SPICE would give
+    for J2000 relative to the scan platform fails with SPICE(NOFRAMECONNECT) at times
+    when the forward transform succeeds (#229).
+    """
+
+    frame = SpiceType1Frame(FRAME, TICKS)
+    time = Scalar(galileo_pointing[0])
+
+    with pytest.raises(RuntimeError, match=r'SPICE\(NOFRAMECONNECT\)'):
+        SpiceFrame.get('J2000', frame).transform_at_time(time)
+
+    inverse = Frame.J2000.wrt(frame)
+
+    assert isinstance(inverse, ReversedFrame)
+    assert inverse.wayframe == Frame.J2000
+    assert inverse.reference == frame.wayframe
+    product = (inverse.transform_at_time(time).matrix
+               * frame.transform_at_time(time).matrix)
+    assert np.abs(product.vals - np.identity(3)).max() < 1.e-14
+
+
+def test_j2000_relative_to_a_frame_on_another_reference_uses_the_j2000_version(
+        galileo_kernels) -> None:
+    """The reversed frame is the one defined relative to J2000, whatever the reference."""
+
+    primary = SpiceType1Frame(FRAME, TICKS)
+    secondary = SpiceType1Frame(FRAME, TICKS, SpiceFrame.get('B1950'))
+
+    shortcut = secondary._j2000_shortcut()
+
+    assert isinstance(shortcut, ReversedFrame)
+    assert shortcut._frame is primary
 
 ##########################################################################################

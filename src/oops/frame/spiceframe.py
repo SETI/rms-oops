@@ -684,6 +684,15 @@ class SpiceFrame(Frame):
         return SpiceFrame(name, reference, omega_type=omega_type, omega_dt=omega_dt,
                           frame_id=frame_id)
 
+    def _j2000_shortcut(self):
+        """J2000 relative to this SpiceFrame, as :class:`~oops.frame.J2000Frame` uses it.
+
+        Returns:
+            Frame: A SpiceFrame that transforms from this frame to J2000.
+        """
+
+        return SpiceFrame.get('J2000', self)
+
     def _get_shortcut(self, reference):
         """A Frame that directly transforms from the given reference to this SpiceFrame.
 
