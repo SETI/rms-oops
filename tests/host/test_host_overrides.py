@@ -199,10 +199,12 @@ def test_a_timeshift_couples_later_letters_to_the_first() -> None:
 
 @pytest.mark.parametrize(('letters', 'message'),
                          [('', 'must specify one or more of T/P/F'),
-                          ('TX', 'invalid timeshift letters: TX')],
-                         ids=['empty', 'unknown'])
+                          ('TX', 'invalid timeshift letters: TX'),
+                          ('TT', 'repeated timeshift letters: TT'),
+                          ('tFt', 'repeated timeshift letters: TFT')],
+                         ids=['empty', 'unknown', 'repeated', 'repeated-apart'])
 def test_invalid_timeshift_letters_are_rejected(letters: str, message: str) -> None:
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(OopsValueError, match=message):
         Host._apply_overrides(_inertial_params(), timeshift=(5., letters))
 
 
