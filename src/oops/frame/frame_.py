@@ -839,21 +839,22 @@ class LinkedFrame(Frame):
 
         Raises:
             KeyError: If `frame` or `parent` is an ID string that has not been registered.
-            OopsValueError: If `frame` is not defined relative to `parent`, or if the two
-                Frames have conflicting origins.
+            OopsValueError: If `frame` is not defined relative to `parent`.
+
+        Notes:
+            The two Frames may rotate about different origins, as when a body's frame is
+            linked through a camera frame that turns with the spacecraft. The composite
+            angular velocity does not depend on the center of rotation, because
+            :class:`~oops.Event` applies it about the event's own origin. The linked frame
+            takes the origin of `frame`, as :meth:`~oops.Transform.rotate_transform` and
+            :class:`~oops.frame.SpiceFrame` do; a frame without an origin is not rotating,
+            so it inherits the origin of `parent`.
         """
 
         frame  = Frame.as_frame(frame)
         parent = Frame.as_frame(parent)
         if frame._reference != parent._wayframe:
             raise OopsValueError(f'LinkedFrame mismatch: {frame}, {parent._wayframe}')
-        # A frame without an origin is not rotating, so it inherits the origin of the
-        # other frame; see the assignment of _origin below. Only two conflicting,
-        # non-null origins are a genuine mismatch.
-        if (frame._origin is not None and parent._origin is not None
-                and frame._origin != parent._origin):
-            raise OopsValueError(f'LinkedFrame origin mismatch: {frame._origin}, '
-                                 f'{parent._origin}')
 
         self._frame     = frame
         self._parent    = parent

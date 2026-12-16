@@ -641,3 +641,28 @@ def test_the_tolerant_transform_of_a_numerical_omega_frame_limits_the_time_step(
     assert xform.omega.shape == time.shape
 
 ##########################################################################################
+
+def test_a_body_frame_links_through_a_frame_turning_about_another_body(
+        core_kernels) -> None:
+    """A body frame relative to a non-SPICE frame mounted on another body's frame.
+
+    IAU_EARTH turns about the Earth and the Rotation turns with IAU_MARS about Mars. The
+    shortcut links the two, and the result matches the same composition through J2000.
+    """
+
+    mars = SpiceFrame('IAU_MARS')
+    earth = SpiceFrame('IAU_EARTH')
+    rotation = Rotation(0.3, 'z', mars)
+
+    linked = earth.wrt(rotation)
+    xform = linked.transform_at_time(0.)
+
+    to_earth = earth.wrt(Frame.J2000).transform_at_time(0.)
+    to_rotation = rotation.wrt(Frame.J2000).transform_at_time(0.)
+    expected = to_earth.rotate_transform(to_rotation.invert())
+
+    assert linked.origin.waypoint == earth.origin.waypoint
+    assert np.abs(xform.matrix.vals - expected.matrix.vals).max() < 1.e-14
+    assert np.abs(xform.omega.vals - expected.omega.vals).max() < 1.e-18
+
+##########################################################################################

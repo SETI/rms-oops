@@ -372,17 +372,20 @@ def test_a_frame_survives_a_round_trip_through_pickle(galileo_pointing) -> None:
     assert revived._cache_size == 17
     assert revived.transform_at_time(Scalar(galileo_pointing[0])).matrix == expected
 
-def test_a_shortcut_through_a_rotating_reference_needs_a_common_origin(galileo_kernels):
-    """Two rotating frames centered on different bodies cannot be linked.
+def test_a_shortcut_through_a_rotating_reference_keeps_the_frame_origin(galileo_kernels):
+    """Two rotating frames centered on different bodies can be linked.
 
-    The scan platform turns about the spacecraft, so it cannot be linked through a frame
-    that turns about the solar system barycenter.
+    The scan platform turns about the spacecraft and the spinning frame about the solar
+    system barycenter. The link keeps the scan platform's origin.
     """
 
     frame = SpiceType1Frame(FRAME, TICKS)
     spinning = SpinFrame(0., 1.e-6, 0., 2, Frame.J2000, frame_id='TEST_SPIN')
 
-    with pytest.raises(ValueError, match='LinkedFrame origin mismatch'):
-        frame._get_shortcut(spinning.wayframe)
+    shortcut = frame._get_shortcut(spinning.wayframe)
+
+    assert isinstance(shortcut, LinkedFrame)
+    assert shortcut.origin.waypoint == frame.origin.waypoint
+    assert shortcut.reference == spinning.wayframe
 
 ##########################################################################################
